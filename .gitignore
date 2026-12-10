@@ -1,0 +1,38 @@
+# Bí mật & biến môi trường cục bộ
+.env
+.env.*
+!.env.example
+secrets/
+.secrets/
+
+# Khóa, chứng chỉ & cấu hình sinh lúc chạy
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.jks
+*.ovpn
+*.age
+runtime/
+
+# State & plugin của OpenTofu / Terraform
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+.tofu/
+crash.log
+override.tf
+override.tf.json
+
+# Python / Kiểm thử / Hệ điều hành
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+*.log
+.DS_Store
+Thumbs.db
+
