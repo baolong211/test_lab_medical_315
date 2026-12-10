@@ -1,0 +1,17 @@
+{
+  "name": "his-sample-app",
+  "version": "1.0.0",
+  "description": "Ứng dụng HIS mẫu gọn nhẹ phục vụ phát hành và vận hành DevOps",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "seed": "node src/seed.js",
+    "test": "node --test tests/unit.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "prom-client": "^15.1.3"
+  }
+}

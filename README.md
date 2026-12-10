@@ -24,3 +24,5 @@ make destroy       # Hủy sạch toàn bộ tài nguyên bằng 1 lệnh
 - `install.sh`: Cài đặt `make`, `git`, Docker Engine CE trên Ubuntu.
 - `Makefile`: Giao diện 1 lệnh điều khiển dựng, hủy, kiểm thử và diễn tập DR.
 - `tools/Dockerfile`: Đóng gói bộ công cụ OSS (`his-tools:local`).
+- `app/`: Ứng dụng HIS mẫu (Node.js, PostgreSQL, migration SQL, đăng nhập, `/health`, `/metrics`, smoke test).
+- `infra/`: Module OpenTofu, cấu hình mạng 4 vùng 2 Site, `wan-router`, `CoreDNS`, `step-ca` và script vận hành.

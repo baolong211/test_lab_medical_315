@@ -4,6 +4,7 @@ SHELL := /usr/bin/env bash
 # Image đóng gói toàn bộ công cụ vận hành để không cài phụ thuộc lên máy host
 TOOLS_IMAGE := his-tools:local
 WAN_IMAGE   := his-wan-router:local
+APP_IMAGE   := his-app:local
 TOOLS_RUN := docker run --rm \
 	-v "$(CURDIR):/workspace" \
 	-v /var/run/docker.sock:/var/run/docker.sock \
@@ -11,6 +12,7 @@ TOOLS_RUN := docker run --rm \
 	$(TOOLS_IMAGE)
 
 .PHONY: help tools-build tools-check tools-shell scan-secrets \
+        app-build app-test \
         up destroy wan-cut wan-restore wan-status dns-site-a dns-site-b verify-net
 
 help: ## In danh sách lệnh và mô tả
@@ -18,6 +20,13 @@ help: ## In danh sách lệnh và mô tả
 
 tools-build: ## Build image công cụ his-tools:local (OpenTofu, step, trivy, gitleaks, promtool...)
 	docker build -t $(TOOLS_IMAGE) tools/
+
+app-build: ## Build Docker image ứng dụng HIS mẫu (Node.js non-root)
+	docker build -t $(APP_IMAGE) app/
+
+app-test: app-build ## Chạy unit test ứng dụng HIS và quét CVE bằng Trivy (chặn HIGH/CRITICAL)
+	docker run --rm $(APP_IMAGE) node --test tests/unit.test.js
+	@$(TOOLS_RUN) trivy image --severity HIGH,CRITICAL --exit-code 1 $(APP_IMAGE)
 
 tools-check: ## Kiểm tra phiên bản toàn bộ công cụ trong his-tools:local
 	@$(TOOLS_RUN) bash -c '\
