@@ -56,3 +56,15 @@ variable "pgbackrest_cipher_pass" {
   type        = string
   sensitive   = true
 }
+
+variable "vpn_ops_pass" {
+  description = "Mật khẩu lớp 1 của tài khoản VPN quản trị"
+  type        = string
+  sensitive   = true
+}
+
+variable "vpn_ops_totp_secret" {
+  description = "Khóa bí mật TOTP Base32 lớp 2 của tài khoản VPN quản trị"
+  type        = string
+  sensitive   = true
+}

@@ -44,6 +44,8 @@ docker run --rm -v his_step_ca_data:/step -v "${RESTORE_STAGE}/offsite:/in:ro" h
 set -a
 # shellcheck disable=SC1091
 source runtime/prod-a.secrets.env
+# shellcheck disable=SC1091
+source runtime/sec.secrets.env
 set +a
 
 STATE_PASS="$(tr -d '\r\n' < runtime/state.passphrase)"
@@ -65,6 +67,8 @@ docker run --rm -v "${PROJECT_DIR}:/workspace" -v /var/run/docker.sock:/var/run/
   -e "TF_VAR_rustfs_access_key=${S3_ACCESS_KEY}" \
   -e "TF_VAR_rustfs_secret_key=${S3_SECRET_KEY}" \
   -e "TF_VAR_pgbackrest_cipher_pass=${PGBACKREST_CIPHER_PASS}" \
+  -e "TF_VAR_vpn_ops_pass=${VPN_OPS_PASS}" \
+  -e "TF_VAR_vpn_ops_totp_secret=${VPN_OPS_TOTP_SECRET}" \
   his-tools:local bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
 
 echo "[rebuild] 5. Khôi phục dữ liệu CSDL Site A từ kho pgBackRest ngoài Site (Site B)..."

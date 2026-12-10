@@ -9,6 +9,8 @@ APP_IMAGE     := his-app:local
 PATRONI_IMAGE := his-patroni-pg16:local
 HAPROXY_IMAGE := his-haproxy-vip:local
 GW_IMAGE      := his-gateway-waf:local
+VPN_IMAGE     := his-vpn-2fa:local
+BASTION_IMAGE := his-bastion:local
 TOOLS_RUN := docker run --rm \
 	-v "$(CURDIR):/workspace" \
 	-v /var/run/docker.sock:/var/run/docker.sock \
@@ -19,7 +21,8 @@ TOOLS_RUN := docker run --rm \
         app-build app-test infra-images \
         up destroy apply-env wan-cut wan-restore wan-status dns-site-a dns-site-b \
         rotate-db-pass backup-full backup-diff backup-offsite \
-        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr
+        ssh-jit audit-ship hardening-audit \
+        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr verify-sec
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -63,13 +66,15 @@ scan-secrets: ## Quét lộ bí mật toàn bộ thư mục dự án bằng gitl
 	@$(TOOLS_RUN) bash -c 'git config --global --add safe.directory /workspace; if [ -d .git ]; then gitleaks detect --source . -v; else gitleaks detect --no-git --source . -v; fi'
 
 # --- Hạ tầng, mạng 2 Site & kiểm chứng ---
-infra-images: ## Build các image hạ tầng (tools, wan-router, app, patroni-pg16, haproxy-vip, gateway-waf)
+infra-images: ## Build các image hạ tầng (tools, wan-router, app, patroni-pg16, haproxy-vip, gateway-waf, vpn-2fa, bastion)
 	@if ! docker image inspect $(TOOLS_IMAGE) >/dev/null 2>&1 || ! docker run --rm $(TOOLS_IMAGE) python3 -c "import boto3" >/dev/null 2>&1; then $(MAKE) tools-build; fi
 	docker build -t $(WAN_IMAGE) infra/core/wan-router/
 	docker build -t $(APP_IMAGE) app/
 	docker build -t $(PATRONI_IMAGE) infra/images/patroni-pg16/
 	docker build -t $(HAPROXY_IMAGE) infra/images/haproxy-vip/
 	docker build -t $(GW_IMAGE) infra/images/gateway-waf/
+	docker build -t $(VPN_IMAGE) infra/images/vpn-2fa/
+	docker build -t $(BASTION_IMAGE) infra/images/bastion/
 
 up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + WAF + Backup 3-2-1 + DEV/QC/STAG) bằng 1 lệnh
 	bash infra/scripts/init_runtime.sh
@@ -84,7 +89,7 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + 
 		-e "TF_VAR_step_ca_password=$$STEP_PASS" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/core init -input=false; tofu -chdir=/workspace/infra/core apply -auto-approve -input=false'
 	bash infra/scripts/issue_certs.sh
-	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; set +a; \
+	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; source runtime/sec.secrets.env; set +a; \
 	STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 	docker run --rm \
 		-v "$(CURDIR):/workspace" \
@@ -98,6 +103,8 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + 
 		-e "TF_VAR_rustfs_access_key=$$S3_ACCESS_KEY" \
 		-e "TF_VAR_rustfs_secret_key=$$S3_SECRET_KEY" \
 		-e "TF_VAR_pgbackrest_cipher_pass=$$PGBACKREST_CIPHER_PASS" \
+		-e "TF_VAR_vpn_ops_pass=$$VPN_OPS_PASS" \
+		-e "TF_VAR_vpn_ops_totp_secret=$$VPN_OPS_TOTP_SECRET" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
 	bash infra/scripts/bootstrap_prod_a.sh
 	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; set +a; \
@@ -116,6 +123,7 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + 
 		-e "TF_VAR_pgbackrest_cipher_pass=$$PGBACKREST_CIPHER_PASS" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-b init -input=false; tofu -chdir=/workspace/infra/prod-b apply -auto-approve -input=false'
 	bash infra/scripts/bootstrap_backup.sh
+	bash infra/scripts/ship_audit_worm.sh
 	bash infra/scripts/backup_offsite.sh
 	bash infra/scripts/apply_env.sh dev
 	bash infra/scripts/apply_env.sh qc
@@ -173,6 +181,8 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 			-e "TF_VAR_rustfs_access_key=dummy" \
 			-e "TF_VAR_rustfs_secret_key=dummy" \
 			-e "TF_VAR_pgbackrest_cipher_pass=dummy" \
+			-e "TF_VAR_vpn_ops_pass=dummy" \
+			-e "TF_VAR_vpn_ops_totp_secret=dummy" \
 			$(TOOLS_IMAGE) bash -c 'tofu -chdir=/workspace/infra/prod-a init -input=false && tofu -chdir=/workspace/infra/prod-a destroy -auto-approve -input=false'; \
 	fi
 	@if [ -f infra/core/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
@@ -189,7 +199,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/breakglass.age.key runtime/dr-drill-latest.json
+	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/sec.secrets.env runtime/vpn runtime/ssh-jit runtime/ssh-jit-test runtime/hardening-report.json runtime/breakglass.age.key runtime/dr-drill-latest.json
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -238,3 +248,15 @@ verify-web: ## Kiểm chứng Gateway WAF (nmap, SQLi/XSS, brute-force), 4 môi 
 
 verify-dr: ## Kiểm chứng WORM Object Lock, DR Drill, PITR (Phép thử #4) và Site A <-> Site B (Phép thử #3)
 	bash infra/scripts/verify_dr.sh
+
+ssh-jit: ## Cấp chứng chỉ SSH ngắn hạn qua OpenBao SSH CA (vd: make ssh-jit USER=ops1 TICKET=CHG-01 TTL=30m)
+	bash infra/scripts/issue_ssh_jit.sh --user="$(or $(USER),ops1)" --ticket="$(or $(TICKET),CHG-MANUAL)" --ttl="$(or $(TTL),30m)"
+
+audit-ship: ## Đóng gói mã hóa và đẩy audit log tập trung (OpenBao + VPN + Bastion) lên WORM Site B
+	bash infra/scripts/ship_audit_worm.sh
+
+hardening-audit: ## Chạy Lynis và kiểm tra các chốt hardening CIS trên Bastion/App/DB
+	bash infra/scripts/run_hardening_audit.sh
+
+verify-sec: ## Kiểm chứng VPN 2FA, Bastion SSH CA JIT, ghi phiên, audit WORM và hardening Lynis
+	bash infra/scripts/verify_sec.sh

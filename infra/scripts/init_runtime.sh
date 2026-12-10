@@ -12,9 +12,10 @@ NGINX_CONF_SRC="${PROJECT_DIR}/infra/prod-a/nginx/conf.d"
 PROD_SECRETS="${RUNTIME_DIR}/prod-a.secrets.env"
 ENV_SECRETS="${RUNTIME_DIR}/envs.secrets.env"
 BACKUP_SECRETS="${RUNTIME_DIR}/backup.secrets.env"
+SEC_SECRETS="${RUNTIME_DIR}/sec.secrets.env"
 AGE_KEY_FILE="${RUNTIME_DIR}/breakglass.age.key"
 
-mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}"
+mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}" "${RUNTIME_DIR}/vpn"
 
 if [[ ! -f "${ZONE_FILE}" ]]; then
   cp "${ZONE_TPL}" "${ZONE_FILE}"
@@ -85,4 +86,15 @@ if [[ ! -f "${AGE_KEY_FILE}" ]]; then
   docker run --rm his-tools:local age-keygen > "${AGE_KEY_FILE}" 2>/dev/null
   chmod 600 "${AGE_KEY_FILE}" 2>/dev/null || true
   echo "[init_runtime] Đã sinh cặp khóa age mã hóa gói Break-Glass ngoài site."
+fi
+
+if [[ ! -f "${SEC_SECRETS}" ]]; then
+  TOTP_SEC="$(docker run --rm his-tools:local python3 -c "import base64, os; print(base64.b32encode(os.urandom(10)).decode())")"
+  cat > "${SEC_SECRETS}" <<EOF
+VPN_OPS_USER=ops1
+VPN_OPS_PASS=$(openssl rand -hex 12)
+VPN_OPS_TOTP_SECRET=${TOTP_SEC}
+EOF
+  chmod 600 "${SEC_SECRETS}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh bí mật VPN + TOTP 2FA vào runtime/sec.secrets.env."
 fi

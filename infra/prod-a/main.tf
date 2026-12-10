@@ -68,6 +68,18 @@ resource "docker_volume" "rustfs_a_data" {
   name = "his_rustfs_a_data"
 }
 
+resource "docker_volume" "vpn_pki" {
+  name = "his_vpn_pki"
+}
+
+resource "docker_volume" "bastion_ca" {
+  name = "his_bastion_ca"
+}
+
+resource "docker_volume" "sec_audit" {
+  name = "his_sec_audit"
+}
+
 # --- Kho lưu trữ S3 RustFS tại Site A (Repo 1 pgBackRest, 100% OSS Apache-2.0) ---
 resource "docker_container" "rustfs_a" {
   name    = "his-rustfs-a"
@@ -365,5 +377,87 @@ resource "docker_container" "gateway" {
   networks_advanced {
     name         = data.docker_network.a_app.name
     ipv4_address = "172.16.20.${11 + count.index}"
+  }
+}
+
+# --- 7. Bastion OpenSSH (nằm riêng trong vùng Quản trị, xác thực bằng SSH CA OpenBao & ghi phiên) ---
+resource "docker_container" "bastion_a" {
+  name    = "his-bastion-a"
+  image   = "his-bastion:local"
+  restart = "unless-stopped"
+
+  mounts {
+    target = "/etc/ssh/ca"
+    source = docker_volume.bastion_ca.name
+    type   = "volume"
+  }
+
+  mounts {
+    target = "/var/log/his-audit"
+    source = docker_volume.sec_audit.name
+    type   = "volume"
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_mgmt.name
+    ipv4_address = "172.16.40.31"
+  }
+}
+
+# --- 8. Cổng VPN + 2FA TOTP (DMZ -> vùng Quản trị, tường lửa chỉ cho phép tới Bastion :22) ---
+resource "docker_container" "vpn_a" {
+  name       = "his-vpn-a"
+  image      = "his-vpn-2fa:local"
+  restart    = "unless-stopped"
+  depends_on = [docker_container.bastion_a]
+
+  capabilities {
+    add = ["CAP_NET_ADMIN"]
+  }
+
+  devices {
+    host_path      = "/dev/net/tun"
+    container_path = "/dev/net/tun"
+    permissions    = "rwm"
+  }
+
+  sysctls = {
+    "net.ipv4.ip_forward" = "1"
+  }
+
+  env = [
+    "VPN_OPS_USER=ops1",
+    "VPN_OPS_PASS=${var.vpn_ops_pass}",
+    "VPN_OPS_TOTP_SECRET=${var.vpn_ops_totp_secret}",
+    "VPN_PUBLIC_IP=172.16.10.110",
+    "BASTION_IP=172.16.40.31",
+  ]
+
+  mounts {
+    target = "/etc/openvpn/pki"
+    source = docker_volume.vpn_pki.name
+    type   = "volume"
+  }
+
+  mounts {
+    target = "/var/log/his-audit"
+    source = docker_volume.sec_audit.name
+    type   = "volume"
+  }
+
+  mounts {
+    target = "/vpn-export"
+    source = "${var.host_project_dir}/runtime/vpn"
+    type   = "bind"
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_dmz.name
+    ipv4_address = "172.16.10.110"
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_mgmt.name
+    ipv4_address = "172.16.40.30"
   }
 }

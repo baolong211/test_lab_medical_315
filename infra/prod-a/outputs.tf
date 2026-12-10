@@ -29,3 +29,11 @@ output "gateway_vip" {
 output "rustfs_site_a" {
   value = "http://172.16.30.50:9000"
 }
+
+output "vpn_endpoint" {
+  value = "172.16.10.110:1194/tcp"
+}
+
+output "bastion_addr" {
+  value = "172.16.40.31:22"
+}

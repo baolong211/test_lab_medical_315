@@ -16,8 +16,12 @@ make help          # Xem danh sách đầy đủ các lệnh
 make tools-build   # Build container công cụ his-tools:local
 make tools-check   # Kiểm tra phiên bản các công cụ bên trong his-tools
 make scan-secrets  # Quét lộ bí mật bằng gitleaks
-make up            # Dựng toàn bộ hệ thống bằng 1 lệnh
-make destroy       # Hủy sạch toàn bộ tài nguyên bằng 1 lệnh
+make up               # Dựng toàn bộ hệ thống bằng 1 lệnh
+make verify-sec       # Kiểm chứng VPN 2FA, Bastion SSH CA JIT, ghi phiên, audit WORM & hardening
+make ssh-jit          # Cấp chứng chỉ SSH ngắn hạn theo phiên từ OpenBao SSH CA
+make audit-ship       # Đẩy audit log tập trung lên kho WORM bất biến Site B
+make hardening-audit  # Chạy Lynis + kiểm tra các chốt hardening CIS
+make destroy          # Hủy sạch toàn bộ tài nguyên bằng 1 lệnh
 ```
 
 ## 3. Cấu trúc thư mục
@@ -25,5 +29,5 @@ make destroy       # Hủy sạch toàn bộ tài nguyên bằng 1 lệnh
 - `Makefile`: Giao diện 1 lệnh điều khiển dựng, hủy, kiểm thử và diễn tập DR.
 - `tools/Dockerfile`: Đóng gói bộ công cụ OSS (`his-tools:local`).
 - `app/`: Ứng dụng HIS mẫu (Node.js, PostgreSQL, migration SQL, đăng nhập, `/health`, `/metrics`, smoke test).
-- `infra/`: Module OpenTofu (`modules/`, `core/`, `prod-a/`, `prod-b/`), image hạ tầng (`patroni-pg16`, `haproxy-vip`, `gateway-waf`) và script vận hành/DR.
+- `infra/`: Module OpenTofu (`modules/`, `core/`, `prod-a/`, `prod-b/`), image hạ tầng (`patroni-pg16`, `haproxy-vip`, `gateway-waf`, `vpn-2fa`, `bastion`) và script vận hành/bảo mật/DR.
 - `environments/`: Cấu hình biến tách riêng cho từng môi trường cô lập (`dev/`, `qc/`, `stag/`), hỗ trợ nâng bậc chỉ bằng đổi biến.

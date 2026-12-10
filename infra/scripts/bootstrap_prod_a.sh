@@ -170,6 +170,26 @@ if ! bao_exec secrets list -format=json | jq -e '.["ssh-prod-ca/"]' >/dev/null 2
   bao_exec write ssh-prod-ca/config/ca generate_signing_key=true >/dev/null
 fi
 
+docker exec -i -e BAO_ADDR=http://127.0.0.1:8200 -e "BAO_TOKEN=${ROOT_TOKEN}" his-bao-a1 \
+  bao write ssh-prod-ca/roles/prod-ops-jit - >/dev/null <<'JSON'
+{
+  "key_type": "ca",
+  "allow_user_certificates": true,
+  "allowed_users": "ops",
+  "default_user": "ops",
+  "default_extensions": {
+    "permit-pty": ""
+  },
+  "allow_user_key_ids": true,
+  "ttl": "30m",
+  "max_ttl": "1h"
+}
+JSON
+
+SSH_CA_PUB="$(bao_exec read -field=public_key ssh-prod-ca/config/ca)"
+printf '%s\n' "${SSH_CA_PUB}" | docker run --rm -i -v his_bastion_ca:/ca his-tools:local \
+  bash -c 'cat > /ca/openbao_ssh_ca.pub.tmp && chmod 0644 /ca/openbao_ssh_ca.pub.tmp && mv /ca/openbao_ssh_ca.pub.tmp /ca/openbao_ssh_ca.pub'
+
 if ! bao_exec secrets list -format=json | jq -e '.["database/"]' >/dev/null 2>&1; then
   bao_exec secrets enable database >/dev/null
 fi
