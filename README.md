@@ -6,7 +6,7 @@ Hệ thống DevOps cho HIS đáp ứng yêu cầu ATTT Cấp độ 3, Sẵn sà
 - Hệ điều hành Ubuntu Linux (22.04 / 24.04 / 26.04) có `systemd`, `make`, `git` và **Docker Engine CE**.
 - Trên máy mới trắng, chạy đúng 1 lần script cài công cụ nền tối thiểu:
   ```bash
-  chmod +x install.sh && ./install.sh
+  bash install.sh
   ```
 - Toàn bộ công cụ vận hành/kiểm thử (`OpenTofu`, `step-cli`, `trivy`, `gitleaks`, `promtool`, `sloth`, `restic`, `psql`, `nmap`, `pytest`...) được đóng gói sẵn trong container `his-tools:local` để giữ máy host sạch sẽ.
 

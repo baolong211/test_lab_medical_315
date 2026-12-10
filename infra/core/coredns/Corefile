@@ -1,0 +1,7 @@
+his.internal:53 {
+    file /etc/coredns/zones/db.his.internal {
+        reload 2s
+    }
+    log
+    errors
+}
