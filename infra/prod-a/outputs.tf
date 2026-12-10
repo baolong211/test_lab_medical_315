@@ -25,3 +25,7 @@ output "app_endpoints" {
 output "gateway_vip" {
   value = "https://172.16.10.100:443"
 }
+
+output "rustfs_site_a" {
+  value = "http://172.16.30.50:9000"
+}

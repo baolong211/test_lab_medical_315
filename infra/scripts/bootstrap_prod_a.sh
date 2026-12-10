@@ -194,7 +194,7 @@ CREDS_JSON="$(bao_exec read -format=json database/static-creds/his-app | jq -c '
 printf '%s\n' "${CREDS_JSON}" | docker run --rm -i -v his_prod_app_secrets:/secrets his-tools:local \
   bash -c 'cat > /secrets/db-creds.json.tmp && chmod 0644 /secrets/db-creds.json.tmp && mv /secrets/db-creds.json.tmp /secrets/db-creds.json'
 
-docker kill -s HUP his-app-a1 his-app-a2 >/dev/null 2>&1 || true
+docker kill -s HUP his-app-a1 his-app-a2 his-app-b1 his-app-b2 >/dev/null 2>&1 || true
 
 echo "[bootstrap] 6. Kiểm tra /health của 2 máy HIS App PROD..."
 for ip in 172.16.20.31 172.16.20.32; do

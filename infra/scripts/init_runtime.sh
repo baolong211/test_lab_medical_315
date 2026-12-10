@@ -11,6 +11,8 @@ NGINX_CONF_DST="${RUNTIME_DIR}/nginx/conf.d"
 NGINX_CONF_SRC="${PROJECT_DIR}/infra/prod-a/nginx/conf.d"
 PROD_SECRETS="${RUNTIME_DIR}/prod-a.secrets.env"
 ENV_SECRETS="${RUNTIME_DIR}/envs.secrets.env"
+BACKUP_SECRETS="${RUNTIME_DIR}/backup.secrets.env"
+AGE_KEY_FILE="${RUNTIME_DIR}/breakglass.age.key"
 
 mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}"
 
@@ -66,4 +68,21 @@ if [[ ! -f "${ENV_SECRETS}" ]]; then
   } > "${ENV_SECRETS}"
   chmod 600 "${ENV_SECRETS}" 2>/dev/null || true
   echo "[init_runtime] Đã sinh bộ mật khẩu cô lập cho 3 môi trường DEV / QC / STAG."
+fi
+
+if [[ ! -f "${BACKUP_SECRETS}" ]]; then
+  cat > "${BACKUP_SECRETS}" <<EOF
+S3_ACCESS_KEY=hisbackup$(openssl rand -hex 6)
+S3_SECRET_KEY=$(openssl rand -hex 24)
+PGBACKREST_CIPHER_PASS=$(openssl rand -hex 32)
+RESTIC_PASSWORD=$(openssl rand -hex 24)
+EOF
+  chmod 600 "${BACKUP_SECRETS}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh khóa mã hóa sao lưu tự quản (CMK) vào runtime/backup.secrets.env."
+fi
+
+if [[ ! -f "${AGE_KEY_FILE}" ]]; then
+  docker run --rm his-tools:local age-keygen > "${AGE_KEY_FILE}" 2>/dev/null
+  chmod 600 "${AGE_KEY_FILE}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh cặp khóa age mã hóa gói Break-Glass ngoài site."
 fi

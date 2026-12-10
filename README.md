@@ -25,5 +25,5 @@ make destroy       # Hủy sạch toàn bộ tài nguyên bằng 1 lệnh
 - `Makefile`: Giao diện 1 lệnh điều khiển dựng, hủy, kiểm thử và diễn tập DR.
 - `tools/Dockerfile`: Đóng gói bộ công cụ OSS (`his-tools:local`).
 - `app/`: Ứng dụng HIS mẫu (Node.js, PostgreSQL, migration SQL, đăng nhập, `/health`, `/metrics`, smoke test).
-- `infra/`: Module OpenTofu (`modules/`, `core/`, `prod-a/`), image hạ tầng (`patroni-pg16`, `haproxy-vip`, `gateway-waf`) và script vận hành.
+- `infra/`: Module OpenTofu (`modules/`, `core/`, `prod-a/`, `prod-b/`), image hạ tầng (`patroni-pg16`, `haproxy-vip`, `gateway-waf`) và script vận hành/DR.
 - `environments/`: Cấu hình biến tách riêng cho từng môi trường cô lập (`dev/`, `qc/`, `stag/`), hỗ trợ nâng bậc chỉ bằng đổi biến.

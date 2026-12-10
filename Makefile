@@ -18,7 +18,8 @@ TOOLS_RUN := docker run --rm \
 .PHONY: help tools-build tools-check tools-shell scan-secrets \
         app-build app-test infra-images \
         up destroy apply-env wan-cut wan-restore wan-status dns-site-a dns-site-b \
-        rotate-db-pass verify-net verify-ha verify-web
+        rotate-db-pass backup-full backup-diff backup-offsite \
+        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -62,15 +63,15 @@ scan-secrets: ## Quét lộ bí mật toàn bộ thư mục dự án bằng gitl
 	@$(TOOLS_RUN) bash -c 'git config --global --add safe.directory /workspace; if [ -d .git ]; then gitleaks detect --source . -v; else gitleaks detect --no-git --source . -v; fi'
 
 # --- Hạ tầng, mạng 2 Site & kiểm chứng ---
-infra-images: ## Build các image hạ tầng (wan-router, app, patroni-pg16, haproxy-vip, gateway-waf)
-	@if ! docker image inspect $(TOOLS_IMAGE) >/dev/null 2>&1; then $(MAKE) tools-build; fi
+infra-images: ## Build các image hạ tầng (tools, wan-router, app, patroni-pg16, haproxy-vip, gateway-waf)
+	@if ! docker image inspect $(TOOLS_IMAGE) >/dev/null 2>&1 || ! docker run --rm $(TOOLS_IMAGE) python3 -c "import boto3" >/dev/null 2>&1; then $(MAKE) tools-build; fi
 	docker build -t $(WAN_IMAGE) infra/core/wan-router/
 	docker build -t $(APP_IMAGE) app/
 	docker build -t $(PATRONI_IMAGE) infra/images/patroni-pg16/
 	docker build -t $(HAPROXY_IMAGE) infra/images/haproxy-vip/
 	docker build -t $(GW_IMAGE) infra/images/gateway-waf/
 
-up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD HA + WAF Gateway + DEV/QC/STAG) bằng 1 lệnh
+up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + WAF + Backup 3-2-1 + DEV/QC/STAG) bằng 1 lệnh
 	bash infra/scripts/init_runtime.sh
 	@STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 	STEP_PASS="$$(tr -d '\r\n' < runtime/step-ca.password)"; \
@@ -83,7 +84,7 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD HA + WAF 
 		-e "TF_VAR_step_ca_password=$$STEP_PASS" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/core init -input=false; tofu -chdir=/workspace/infra/core apply -auto-approve -input=false'
 	bash infra/scripts/issue_certs.sh
-	@set -a; source runtime/prod-a.secrets.env; set +a; \
+	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; set +a; \
 	STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 	docker run --rm \
 		-v "$(CURDIR):/workspace" \
@@ -94,8 +95,28 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD HA + WAF 
 		-e "TF_VAR_pg_superuser_pass=$$PG_SUPERUSER_PASS" \
 		-e "TF_VAR_pg_repl_pass=$$PG_REPL_PASS" \
 		-e "TF_VAR_session_secret=$$SESSION_SECRET" \
+		-e "TF_VAR_rustfs_access_key=$$S3_ACCESS_KEY" \
+		-e "TF_VAR_rustfs_secret_key=$$S3_SECRET_KEY" \
+		-e "TF_VAR_pgbackrest_cipher_pass=$$PGBACKREST_CIPHER_PASS" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
 	bash infra/scripts/bootstrap_prod_a.sh
+	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; set +a; \
+	STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+	docker run --rm \
+		-v "$(CURDIR):/workspace" \
+		-v /var/run/docker.sock:/var/run/docker.sock \
+		-w /workspace \
+		-e "TF_VAR_host_project_dir=$(CURDIR)" \
+		-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+		-e "TF_VAR_pg_superuser_pass=$$PG_SUPERUSER_PASS" \
+		-e "TF_VAR_pg_repl_pass=$$PG_REPL_PASS" \
+		-e "TF_VAR_session_secret=$$SESSION_SECRET" \
+		-e "TF_VAR_rustfs_access_key=$$S3_ACCESS_KEY" \
+		-e "TF_VAR_rustfs_secret_key=$$S3_SECRET_KEY" \
+		-e "TF_VAR_pgbackrest_cipher_pass=$$PGBACKREST_CIPHER_PASS" \
+		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-b init -input=false; tofu -chdir=/workspace/infra/prod-b apply -auto-approve -input=false'
+	bash infra/scripts/bootstrap_backup.sh
+	bash infra/scripts/backup_offsite.sh
 	bash infra/scripts/apply_env.sh dev
 	bash infra/scripts/apply_env.sh qc
 	bash infra/scripts/apply_env.sh stag
@@ -122,6 +143,22 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 			fi; \
 		done; \
 	fi
+	@if [ -f infra/prod-b/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
+		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+		docker run --rm \
+			-v "$(CURDIR):/workspace" \
+			-v /var/run/docker.sock:/var/run/docker.sock \
+			-w /workspace \
+			-e "TF_VAR_host_project_dir=$(CURDIR)" \
+			-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+			-e "TF_VAR_pg_superuser_pass=dummy" \
+			-e "TF_VAR_pg_repl_pass=dummy" \
+			-e "TF_VAR_session_secret=dummy" \
+			-e "TF_VAR_rustfs_access_key=dummy" \
+			-e "TF_VAR_rustfs_secret_key=dummy" \
+			-e "TF_VAR_pgbackrest_cipher_pass=dummy" \
+			$(TOOLS_IMAGE) bash -c 'tofu -chdir=/workspace/infra/prod-b init -input=false && tofu -chdir=/workspace/infra/prod-b destroy -auto-approve -input=false'; \
+	fi
 	@if [ -f infra/prod-a/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
 		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 		docker run --rm \
@@ -133,6 +170,9 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 			-e "TF_VAR_pg_superuser_pass=dummy" \
 			-e "TF_VAR_pg_repl_pass=dummy" \
 			-e "TF_VAR_session_secret=dummy" \
+			-e "TF_VAR_rustfs_access_key=dummy" \
+			-e "TF_VAR_rustfs_secret_key=dummy" \
+			-e "TF_VAR_pgbackrest_cipher_pass=dummy" \
 			$(TOOLS_IMAGE) bash -c 'tofu -chdir=/workspace/infra/prod-a init -input=false && tofu -chdir=/workspace/infra/prod-a destroy -auto-approve -input=false'; \
 	fi
 	@if [ -f infra/core/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
@@ -149,7 +189,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env
+	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/breakglass.age.key runtime/dr-drill-latest.json
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -169,6 +209,24 @@ dns-site-b: ## Trỏ CoreDNS his.internal về Site B
 rotate-db-pass: ## Xoay mật khẩu PostgreSQL qua OpenBao không sửa mã, không downtime
 	bash infra/scripts/rotate_db_pass.sh
 
+backup-full: ## Chạy sao lưu đầy đủ 3-2-1 (Site A + Site B + WORM Object Lock)
+	bash infra/scripts/backup_now.sh full
+
+backup-diff: ## Chạy sao lưu chênh lệch hằng ngày (Site A + Site B + WORM)
+	bash infra/scripts/backup_now.sh diff
+
+backup-offsite: ## Đồng bộ gói phục hồi từ số 0 (OpenBao, step-ca, Git, tfstate) sang Site B bằng restic
+	bash infra/scripts/backup_offsite.sh
+
+dr-drill: ## Chạy diễn tập khôi phục tự động tại Site B (xuất PASS/FAIL)
+	bash infra/scripts/dr_drill.sh
+
+dr-failover: ## Chuyển Site chính thức sang Site B (có Fencing chống Split-Brain)
+	bash infra/scripts/dr_failover_to_b.sh
+
+dr-failback: ## Chuyển ngược hệ thống về Site A khi Site A ổn định
+	bash infra/scripts/dr_failback_to_a.sh
+
 verify-net: ## Kiểm chứng mạng 4 vùng, wan-router, CoreDNS và step-ca
 	bash infra/scripts/verify_net.sh
 
@@ -177,3 +235,6 @@ verify-ha: ## Kiểm chứng OpenBao HA, Patroni HA (Phép thử #1) và xoay m�
 
 verify-web: ## Kiểm chứng Gateway WAF (nmap, SQLi/XSS, brute-force), 4 môi trường và Phép thử #2
 	bash infra/scripts/verify_web.sh
+
+verify-dr: ## Kiểm chứng WORM Object Lock, DR Drill, PITR (Phép thử #4) và Site A <-> Site B (Phép thử #3)
+	bash infra/scripts/verify_dr.sh

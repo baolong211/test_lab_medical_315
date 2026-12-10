@@ -38,3 +38,21 @@ variable "app_replicas" {
   type        = number
   default     = 2
 }
+
+variable "rustfs_access_key" {
+  description = "Access key kho lưu trữ S3 RustFS (Site A & Site B)"
+  type        = string
+  sensitive   = true
+}
+
+variable "rustfs_secret_key" {
+  description = "Secret key kho lưu trữ S3 RustFS (Site A & Site B)"
+  type        = string
+  sensitive   = true
+}
+
+variable "pgbackrest_cipher_pass" {
+  description = "Khóa mã hóa AES-256 cho pgBackRest do công ty tự giữ"
+  type        = string
+  sensitive   = true
+}

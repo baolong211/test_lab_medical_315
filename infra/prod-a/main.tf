@@ -35,6 +35,11 @@ resource "docker_image" "openbao" {
   keep_locally = true
 }
 
+resource "docker_image" "rustfs" {
+  name         = "rustfs/rustfs:1.0.7"
+  keep_locally = true
+}
+
 # --- Volumes lưu trữ bền vững ---
 resource "docker_volume" "etcd_data" {
   count = local.etcd_count
@@ -57,6 +62,35 @@ resource "docker_volume" "bao_audit" {
 
 resource "docker_volume" "prod_app_secrets" {
   name = "his_prod_app_secrets"
+}
+
+resource "docker_volume" "rustfs_a_data" {
+  name = "his_rustfs_a_data"
+}
+
+# --- Kho lưu trữ S3 RustFS tại Site A (Repo 1 pgBackRest, 100% OSS Apache-2.0) ---
+resource "docker_container" "rustfs_a" {
+  name    = "his-rustfs-a"
+  image   = docker_image.rustfs.image_id
+  restart = "unless-stopped"
+  command = ["/data"]
+
+  env = [
+    "RUSTFS_ACCESS_KEY=${var.rustfs_access_key}",
+    "RUSTFS_SECRET_KEY=${var.rustfs_secret_key}",
+    "RUSTFS_CONSOLE_ENABLE=true",
+  ]
+
+  mounts {
+    target = "/data"
+    source = docker_volume.rustfs_a_data.name
+    type   = "volume"
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_data.name
+    ipv4_address = "172.16.30.50"
+  }
 }
 
 # --- 1. Cụm etcd 3 nút (Bộ bầu chọn Raft cho Patroni) ---
@@ -110,6 +144,15 @@ resource "docker_container" "pg" {
     "PG_REPL_PASS=${var.pg_repl_pass}",
     "PG_REWIND_PASS=${var.pg_superuser_pass}",
     "SYNC_MODE=${local.sync_mode_str}",
+    "BACKUP_ENABLED=true",
+    "BACKUP_STANZA=his-prod",
+    "BACKUP_CIPHER_PASS=${var.pgbackrest_cipher_pass}",
+    "S3_ACCESS_KEY=${var.rustfs_access_key}",
+    "S3_SECRET_KEY=${var.rustfs_secret_key}",
+    "S3_REPO1_ENDPOINT=http://172.16.30.50:9000",
+    "S3_REPO1_BUCKET=his-backups-a",
+    "S3_REPO2_ENDPOINT=http://172.16.30.254:9000",
+    "S3_REPO2_BUCKET=his-backups-b",
   ]
 
   mounts {

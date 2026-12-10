@@ -20,7 +20,7 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir \
-       pytest httpx faker pyyaml git-filter-repo
+       pytest httpx faker pyyaml git-filter-repo boto3
 ENV PATH="/opt/venv/bin:${PATH}"
 
 # 3. Cài đặt bộ binary ghim phiên bản cố định
