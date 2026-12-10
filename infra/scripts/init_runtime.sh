@@ -7,14 +7,24 @@ RUNTIME_DIR="${PROJECT_DIR}/runtime"
 ZONE_DIR="${RUNTIME_DIR}/coredns"
 ZONE_FILE="${ZONE_DIR}/db.his.internal"
 ZONE_TPL="${PROJECT_DIR}/infra/core/coredns/db.his.internal.tpl"
+NGINX_CONF_DST="${RUNTIME_DIR}/nginx/conf.d"
+NGINX_CONF_SRC="${PROJECT_DIR}/infra/prod-a/nginx/conf.d"
 PROD_SECRETS="${RUNTIME_DIR}/prod-a.secrets.env"
+ENV_SECRETS="${RUNTIME_DIR}/envs.secrets.env"
 
-mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs"
+mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}"
 
 if [[ ! -f "${ZONE_FILE}" ]]; then
   cp "${ZONE_TPL}" "${ZONE_FILE}"
   echo "[init_runtime] Đã tạo zone file mặc định cho CoreDNS."
 fi
+
+for f in "${NGINX_CONF_SRC}"/*.conf; do
+  base="$(basename "${f}")"
+  if [[ ! -f "${NGINX_CONF_DST}/${base}" ]]; then
+    cp "${f}" "${NGINX_CONF_DST}/${base}"
+  fi
+done
 
 if [[ ! -f "${RUNTIME_DIR}/state.passphrase" ]]; then
   openssl rand -hex 32 > "${RUNTIME_DIR}/state.passphrase"
@@ -40,4 +50,20 @@ SEED_QC_PASS=$(openssl rand -hex 12)
 EOF
   chmod 600 "${PROD_SECRETS}" 2>/dev/null || true
   echo "[init_runtime] Đã sinh bộ mật khẩu ngẫu nhiên cho môi trường PROD Site A."
+fi
+
+if [[ ! -f "${ENV_SECRETS}" ]]; then
+  {
+    for env in DEV QC STAG; do
+      echo "${env}_PG_SUPERUSER_PASS=$(openssl rand -hex 16)"
+      echo "${env}_PG_REPL_PASS=$(openssl rand -hex 16)"
+      echo "${env}_APP_DB_PASS=$(openssl rand -hex 16)"
+      echo "${env}_SESSION_SECRET=$(openssl rand -hex 32)"
+      echo "${env}_SEED_ADMIN_PASS=$(openssl rand -hex 12)"
+      echo "${env}_SEED_STAFF_PASS=$(openssl rand -hex 12)"
+      echo "${env}_SEED_QC_PASS=$(openssl rand -hex 12)"
+    done
+  } > "${ENV_SECRETS}"
+  chmod 600 "${ENV_SECRETS}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh bộ mật khẩu cô lập cho 3 môi trường DEV / QC / STAG."
 fi

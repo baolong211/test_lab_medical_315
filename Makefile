@@ -8,6 +8,7 @@ WAN_IMAGE     := his-wan-router:local
 APP_IMAGE     := his-app:local
 PATRONI_IMAGE := his-patroni-pg16:local
 HAPROXY_IMAGE := his-haproxy-vip:local
+GW_IMAGE      := his-gateway-waf:local
 TOOLS_RUN := docker run --rm \
 	-v "$(CURDIR):/workspace" \
 	-v /var/run/docker.sock:/var/run/docker.sock \
@@ -16,8 +17,8 @@ TOOLS_RUN := docker run --rm \
 
 .PHONY: help tools-build tools-check tools-shell scan-secrets \
         app-build app-test infra-images \
-        up destroy wan-cut wan-restore wan-status dns-site-a dns-site-b \
-        rotate-db-pass verify-net verify-ha
+        up destroy apply-env wan-cut wan-restore wan-status dns-site-a dns-site-b \
+        rotate-db-pass verify-net verify-ha verify-web
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -61,14 +62,15 @@ scan-secrets: ## Quét lộ bí mật toàn bộ thư mục dự án bằng gitl
 	@$(TOOLS_RUN) bash -c 'git config --global --add safe.directory /workspace; if [ -d .git ]; then gitleaks detect --source . -v; else gitleaks detect --no-git --source . -v; fi'
 
 # --- Hạ tầng, mạng 2 Site & kiểm chứng ---
-infra-images: ## Build các image hạ tầng (wan-router, app, patroni-pg16, haproxy-vip)
+infra-images: ## Build các image hạ tầng (wan-router, app, patroni-pg16, haproxy-vip, gateway-waf)
 	@if ! docker image inspect $(TOOLS_IMAGE) >/dev/null 2>&1; then $(MAKE) tools-build; fi
 	docker build -t $(WAN_IMAGE) infra/core/wan-router/
 	docker build -t $(APP_IMAGE) app/
 	docker build -t $(PATRONI_IMAGE) infra/images/patroni-pg16/
 	docker build -t $(HAPROXY_IMAGE) infra/images/haproxy-vip/
+	docker build -t $(GW_IMAGE) infra/images/gateway-waf/
 
-up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + OpenBao HA + Patroni HA + App PROD) bằng 1 lệnh
+up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD HA + WAF Gateway + DEV/QC/STAG) bằng 1 lệnh
 	bash infra/scripts/init_runtime.sh
 	@STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 	STEP_PASS="$$(tr -d '\r\n' < runtime/step-ca.password)"; \
@@ -94,8 +96,32 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + OpenBao HA + P
 		-e "TF_VAR_session_secret=$$SESSION_SECRET" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
 	bash infra/scripts/bootstrap_prod_a.sh
+	bash infra/scripts/apply_env.sh dev
+	bash infra/scripts/apply_env.sh qc
+	bash infra/scripts/apply_env.sh stag
+
+apply-env: ## Áp dụng cấu hình & nâng bậc cho 1 môi trường riêng (vd: make apply-env ENV=stag)
+	bash infra/scripts/apply_env.sh "$(ENV)"
 
 destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
+	@if [ -f runtime/state.passphrase ]; then \
+		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+		for env in dev qc stag; do \
+			if [ -f "environments/$$env/terraform.tfstate" ]; then \
+				docker run --rm \
+					-v "$(CURDIR):/workspace" \
+					-v /var/run/docker.sock:/var/run/docker.sock \
+					-w /workspace \
+					-e "TF_VAR_host_project_dir=$(CURDIR)" \
+					-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+					-e "TF_VAR_pg_superuser_pass=dummy" \
+					-e "TF_VAR_pg_repl_pass=dummy" \
+					-e "TF_VAR_app_db_pass=dummy" \
+					-e "TF_VAR_session_secret=dummy" \
+					$(TOOLS_IMAGE) bash -c "tofu -chdir=/workspace/environments/$$env init -input=false && tofu -chdir=/workspace/environments/$$env destroy -auto-approve -input=false"; \
+			fi; \
+		done; \
+	fi
 	@if [ -f infra/prod-a/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
 		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 		docker run --rm \
@@ -123,7 +149,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns runtime/certs runtime/openbao-init.json runtime/prod-a.secrets.env
+	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -148,3 +174,6 @@ verify-net: ## Kiểm chứng mạng 4 vùng, wan-router, CoreDNS và step-ca
 
 verify-ha: ## Kiểm chứng OpenBao HA, Patroni HA (Phép thử #1) và xoay mật khẩu (Phép thử #8e)
 	bash infra/scripts/verify_ha.sh
+
+verify-web: ## Kiểm chứng Gateway WAF (nmap, SQLi/XSS, brute-force), 4 môi trường và Phép thử #2
+	bash infra/scripts/verify_web.sh

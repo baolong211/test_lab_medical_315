@@ -71,6 +71,9 @@ docker run --rm --network net-a-mgmt -v "${PROJECT_DIR}:/workspace" -w /workspac
         --san his-pg-b1 --san his-pg-b2 \
         --san 172.16.120.100 --san 172.16.130.100 \
         --san 172.16.130.21 --san 172.16.130.22 \
+        --san 172.16.51.21 --san 172.16.51.100 \
+        --san 172.16.52.21 --san 172.16.52.100 \
+        --san 172.16.53.21 --san 172.16.53.100 \
         --not-after=2160h \
         --ca-url https://172.16.40.10:9000 --root /workspace/runtime/certs/root_ca.crt \
         --provisioner admin --provisioner-password-file /workspace/runtime/step-ca.password --force

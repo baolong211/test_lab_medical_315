@@ -1,4 +1,5 @@
 import os
+import ssl
 import httpx
 
 
@@ -6,7 +7,11 @@ BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
 SMOKE_USER = os.environ["SMOKE_USER"]
 SMOKE_PASS = os.environ["SMOKE_PASS"]
 CA_CERT_PATH = os.environ.get("CA_CERT_PATH")
-SSL_VERIFY = CA_CERT_PATH if CA_CERT_PATH else (os.environ.get("SSL_VERIFY", "true").lower() == "true")
+SSL_VERIFY = (
+    ssl.create_default_context(cafile=CA_CERT_PATH)
+    if CA_CERT_PATH
+    else (os.environ.get("SSL_VERIFY", "true").lower() == "true")
+)
 
 
 def test_e2e_smoke_his():

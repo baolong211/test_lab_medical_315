@@ -1,5 +1,9 @@
 # Hạ tầng PROD Site A: 3x etcd, 3x Patroni/PG16, 2x HAProxy+Keepalived VIP, 3x OpenBao Raft HA, 2x HIS App
 
+data "docker_network" "a_dmz" {
+  name = "net-a-dmz"
+}
+
 data "docker_network" "a_app" {
   name = "net-a-app"
 }
@@ -271,5 +275,52 @@ resource "docker_container" "app" {
   networks_advanced {
     name         = data.docker_network.a_app.name
     ipv4_address = "172.16.20.${31 + count.index}"
+  }
+}
+
+# --- 6. Cặp Cổng Web HA (Nginx + ModSecurity OWASP CRS WAF + Keepalived VIP :443) ---
+resource "docker_container" "gateway" {
+  count      = 2
+  name       = "his-gw-a${count.index + 1}"
+  image      = "his-gateway-waf:local"
+  restart    = "unless-stopped"
+  depends_on = [docker_container.app]
+
+  capabilities {
+    add = ["CAP_NET_ADMIN", "CAP_NET_BROADCAST", "CAP_NET_RAW"]
+  }
+
+  env = [
+    "DMZ_SUBNET_PREFIX=172.16.10.",
+    "VIP_DMZ=172.16.10.100/24",
+    "SELF_DMZ_IP=172.16.10.${101 + count.index}",
+    "PEER_DMZ_IP=172.16.10.${count.index == 0 ? 102 : 101}",
+    "VRRP_STATE=${count.index == 0 ? "MASTER" : "BACKUP"}",
+    "VRRP_PRIORITY=${count.index == 0 ? 101 : 100}",
+    "VRRP_ID=61",
+  ]
+
+  mounts {
+    target    = "/certs-ro"
+    source    = "${var.host_project_dir}/runtime/certs"
+    type      = "bind"
+    read_only = true
+  }
+
+  mounts {
+    target    = "/etc/nginx/conf.d"
+    source    = "${var.host_project_dir}/runtime/nginx/conf.d"
+    type      = "bind"
+    read_only = true
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_dmz.name
+    ipv4_address = "172.16.10.${101 + count.index}"
+  }
+
+  networks_advanced {
+    name         = data.docker_network.a_app.name
+    ipv4_address = "172.16.20.${11 + count.index}"
   }
 }

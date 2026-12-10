@@ -100,6 +100,10 @@ vrrp_instance VI_APP {
         chk_haproxy
     }
 }
+EOF
+
+if [[ "${APP_IFACE}" != "${DATA_IFACE}" || "${VIP_APP}" != "${VIP_DATA}" ]]; then
+cat >> /etc/keepalived/keepalived.conf <<EOF
 
 vrrp_instance VI_DATA {
     state ${VRRP_STATE}
@@ -119,6 +123,7 @@ vrrp_instance VI_DATA {
     }
 }
 EOF
+fi
 
 haproxy -f /etc/haproxy/haproxy.cfg -D
 echo "[haproxy-vip] Đã khởi động HAProxy (${APP_IFACE}: ${VIP_APP}, ${DATA_IFACE}: ${VIP_DATA})."

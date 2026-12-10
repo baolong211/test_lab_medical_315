@@ -21,3 +21,7 @@ output "openbao_addrs" {
 output "app_endpoints" {
   value = [for i in range(var.app_replicas) : "http://172.16.20.${31 + i}:3000"]
 }
+
+output "gateway_vip" {
+  value = "https://172.16.10.100:443"
+}
