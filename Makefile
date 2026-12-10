@@ -1,10 +1,13 @@
+
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 # Image đóng gói toàn bộ công cụ vận hành để không cài phụ thuộc lên máy host
-TOOLS_IMAGE := his-tools:local
-WAN_IMAGE   := his-wan-router:local
-APP_IMAGE   := his-app:local
+TOOLS_IMAGE   := his-tools:local
+WAN_IMAGE     := his-wan-router:local
+APP_IMAGE     := his-app:local
+PATRONI_IMAGE := his-patroni-pg16:local
+HAPROXY_IMAGE := his-haproxy-vip:local
 TOOLS_RUN := docker run --rm \
 	-v "$(CURDIR):/workspace" \
 	-v /var/run/docker.sock:/var/run/docker.sock \
@@ -12,8 +15,9 @@ TOOLS_RUN := docker run --rm \
 	$(TOOLS_IMAGE)
 
 .PHONY: help tools-build tools-check tools-shell scan-secrets \
-        app-build app-test \
-        up destroy wan-cut wan-restore wan-status dns-site-a dns-site-b verify-net
+        app-build app-test infra-images \
+        up destroy wan-cut wan-restore wan-status dns-site-a dns-site-b \
+        rotate-db-pass verify-net verify-ha
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -54,12 +58,17 @@ tools-shell: ## Mở shell tương tác bên trong container his-tools:local
 		$(TOOLS_IMAGE) bash
 
 scan-secrets: ## Quét lộ bí mật toàn bộ thư mục dự án bằng gitleaks
-	@$(TOOLS_RUN) bash -c 'if [ -d .git ]; then gitleaks detect --source . -v; else gitleaks detect --no-git --source . -v; fi'
+	@$(TOOLS_RUN) bash -c 'git config --global --add safe.directory /workspace; if [ -d .git ]; then gitleaks detect --source . -v; else gitleaks detect --no-git --source . -v; fi'
 
 # --- Hạ tầng, mạng 2 Site & kiểm chứng ---
-up: ## Dựng toàn bộ hạ tầng lõi bằng 1 lệnh (OpenTofu)
+infra-images: ## Build các image hạ tầng (wan-router, app, patroni-pg16, haproxy-vip)
 	@if ! docker image inspect $(TOOLS_IMAGE) >/dev/null 2>&1; then $(MAKE) tools-build; fi
 	docker build -t $(WAN_IMAGE) infra/core/wan-router/
+	docker build -t $(APP_IMAGE) app/
+	docker build -t $(PATRONI_IMAGE) infra/images/patroni-pg16/
+	docker build -t $(HAPROXY_IMAGE) infra/images/haproxy-vip/
+
+up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + OpenBao HA + Patroni HA + App PROD) bằng 1 lệnh
 	bash infra/scripts/init_runtime.sh
 	@STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 	STEP_PASS="$$(tr -d '\r\n' < runtime/step-ca.password)"; \
@@ -71,8 +80,35 @@ up: ## Dựng toàn bộ hạ tầng lõi bằng 1 lệnh (OpenTofu)
 		-e "TF_VAR_state_passphrase=$$STATE_PASS" \
 		-e "TF_VAR_step_ca_password=$$STEP_PASS" \
 		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/core init -input=false; tofu -chdir=/workspace/infra/core apply -auto-approve -input=false'
+	bash infra/scripts/issue_certs.sh
+	@set -a; source runtime/prod-a.secrets.env; set +a; \
+	STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+	docker run --rm \
+		-v "$(CURDIR):/workspace" \
+		-v /var/run/docker.sock:/var/run/docker.sock \
+		-w /workspace \
+		-e "TF_VAR_host_project_dir=$(CURDIR)" \
+		-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+		-e "TF_VAR_pg_superuser_pass=$$PG_SUPERUSER_PASS" \
+		-e "TF_VAR_pg_repl_pass=$$PG_REPL_PASS" \
+		-e "TF_VAR_session_secret=$$SESSION_SECRET" \
+		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
+	bash infra/scripts/bootstrap_prod_a.sh
 
 destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
+	@if [ -f infra/prod-a/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
+		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+		docker run --rm \
+			-v "$(CURDIR):/workspace" \
+			-v /var/run/docker.sock:/var/run/docker.sock \
+			-w /workspace \
+			-e "TF_VAR_host_project_dir=$(CURDIR)" \
+			-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+			-e "TF_VAR_pg_superuser_pass=dummy" \
+			-e "TF_VAR_pg_repl_pass=dummy" \
+			-e "TF_VAR_session_secret=dummy" \
+			$(TOOLS_IMAGE) bash -c 'tofu -chdir=/workspace/infra/prod-a init -input=false && tofu -chdir=/workspace/infra/prod-a destroy -auto-approve -input=false'; \
+	fi
 	@if [ -f infra/core/terraform.tfstate ] && [ -f runtime/state.passphrase ]; then \
 		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 		STEP_PASS="$$(tr -d '\r\n' < runtime/step-ca.password 2>/dev/null || echo dummy)"; \
@@ -87,7 +123,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns
+	@rm -rf runtime/coredns runtime/certs runtime/openbao-init.json runtime/prod-a.secrets.env
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -104,5 +140,11 @@ dns-site-a: ## Trỏ CoreDNS his.internal về Site A
 dns-site-b: ## Trỏ CoreDNS his.internal về Site B
 	bash infra/scripts/switch_dns.sh b
 
+rotate-db-pass: ## Xoay mật khẩu PostgreSQL qua OpenBao không sửa mã, không downtime
+	bash infra/scripts/rotate_db_pass.sh
+
 verify-net: ## Kiểm chứng mạng 4 vùng, wan-router, CoreDNS và step-ca
 	bash infra/scripts/verify_net.sh
+
+verify-ha: ## Kiểm chứng OpenBao HA, Patroni HA (Phép thử #1) và xoay mật khẩu (Phép thử #8e)
+	bash infra/scripts/verify_ha.sh

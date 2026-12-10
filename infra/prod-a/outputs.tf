@@ -1,0 +1,23 @@
+output "etcd_ips" {
+  value = [for c in docker_container.etcd : c.network_data[0].ip_address]
+}
+
+output "pg_nodes" {
+  value = [for i in range(var.db_nodes) : "his-pg-a${i + 1} (172.16.30.${21 + i})"]
+}
+
+output "db_vip_app" {
+  value = "172.16.20.100:5432"
+}
+
+output "db_vip_data" {
+  value = "172.16.30.100:5432"
+}
+
+output "openbao_addrs" {
+  value = ["http://172.16.40.21:8200", "http://172.16.40.22:8200", "http://172.16.40.23:8200"]
+}
+
+output "app_endpoints" {
+  value = [for i in range(var.app_replicas) : "http://172.16.20.${31 + i}:3000"]
+}

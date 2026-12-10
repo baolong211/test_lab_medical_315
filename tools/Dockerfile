@@ -52,6 +52,8 @@ RUN set -eux; \
     chmod 0755 /usr/local/bin/sloth; \
     rm -rf /tmp/dl
 
+RUN git config --global --add safe.directory /workspace
+
 WORKDIR /workspace
 ENTRYPOINT []
 CMD ["bash"]
