@@ -38,6 +38,7 @@ tar -czf - \
   runtime/envs.secrets.env \
   runtime/backup.secrets.env \
   runtime/sec.secrets.env \
+  runtime/obs.secrets.env \
   runtime/state.passphrase \
   runtime/step-ca.password \
   infra/core/terraform.tfstate \

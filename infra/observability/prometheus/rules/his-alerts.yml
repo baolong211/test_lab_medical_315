@@ -1,0 +1,110 @@
+groups:
+  - name: his-mandatory-alerts
+    rules:
+      # 1. Website không truy cập được từ ngoài Site A
+      - alert: HIS_WebsiteDown
+        expr: min(probe_success{job="blackbox_https"}) == 0
+        for: 1m
+        labels:
+          severity: S1
+          layer: external
+        annotations:
+          summary: "Cổng web HIS không truy cập được từ ngoài"
+          description: "Blackbox probe vào HTTPS VIP Site A trả về lỗi trong 1 phút liên tục."
+
+      # 2. Độ trễ p95 vượt ngưỡng 0.8s (SLO)
+      - alert: HIS_HighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(his_http_request_duration_seconds_bucket[5m]))) > 0.8
+        for: 5m
+        labels:
+          severity: S2
+          layer: application
+        annotations:
+          summary: "Độ trễ p95 của ứng dụng HIS vượt 0.8s"
+          description: "Độ trễ p95 hiện tại là {{ $value | printf \"%.2f\" }}s."
+
+      # 3. Chứng chỉ TLS sắp hết hạn (< 15 ngày)
+      - alert: HIS_TLSCertExpiringSoon
+        expr: (min(probe_ssl_earliest_cert_expiry{job="blackbox_https"}) - time()) < 15 * 86400
+        for: 5m
+        labels:
+          severity: S2
+          layer: external
+        annotations:
+          summary: "Chứng chỉ TLS của cổng HIS sắp hết hạn (< 15 ngày)"
+          description: "Cần gia hạn ACME step-ca cho his-gw trước khi chứng chỉ hết hiệu lực."
+
+      # 4. PostgreSQL sập hoặc Patroni không có Primary / mất quorum etcd
+      - alert: HIS_PostgresDownOrNoPrimary
+        expr: min(pg_up) == 0 or sum(patroni_primary{job="patroni"}) < 1 or sum(etcd_server_has_leader{job="etcd"}) < 2
+        for: 30s
+        labels:
+          severity: S1
+          layer: infra
+        annotations:
+          summary: "PostgreSQL hoặc cụm Patroni/etcd mất khả năng phục vụ"
+          description: "pg_up=0, không có Patroni Primary hoặc mất quorum etcd (< 2/3 nút)."
+
+      # 5. Độ trễ nhân bản sang Site B vượt ngưỡng RPO
+      - alert: HIS_ReplicationLagHigh
+        expr: max(his_standby_replication_lag_seconds) > 30 or max(pg_replication_lag) > 30
+        for: 2m
+        labels:
+          severity: S1
+          layer: dr
+        annotations:
+          summary: "Độ trễ nhân bản sang Standby vượt 30 giây"
+          description: "Kiểm tra đường truyền WAN giữa Site A <-> Site B và trạng thái Patroni Standby."
+
+      # 6. Backup quá 26 giờ chưa có bản mới hoặc diễn tập khôi phục tự động lỗi
+      - alert: HIS_BackupStaleOrDrillFailed
+        expr: (time() - max(his_backup_last_success_timestamp_seconds)) > 26 * 3600 or min(his_dr_drill_last_status) == 0
+        for: 5m
+        labels:
+          severity: S1
+          layer: backup
+        annotations:
+          summary: "Sao lưu quá hạn (> 26h) hoặc diễn tập khôi phục DR Drill thất bại"
+          description: "Kiểm tra pgBackRest/RustFS Site B hoặc log của infra/scripts/dr_drill.sh."
+
+      # 7. Dung lượng ổ đĩa trống dưới 15%
+      - alert: HIS_DiskSpaceLow
+        expr: min(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) < 0.15
+        for: 5m
+        labels:
+          severity: S2
+          layer: infra
+        annotations:
+          summary: "Dung lượng ổ đĩa trống dưới 15%"
+          description: "Cần dọn WAL/container log hoặc mở rộng volume dữ liệu."
+
+      # 8. Lượng phiếu khám theo giờ tụt bất thường so với nền tuần trước (< 30%)
+      - alert: HIS_BusinessOrdersDrop
+        expr: max(his_orders_baseline_hour) > 0 and (max(his_orders_last_hour) / max(his_orders_baseline_hour)) < 0.3
+        for: 15m
+        labels:
+          severity: S2
+          layer: business
+        annotations:
+          summary: "Lượng phiếu khám theo giờ giảm bất thường (< 30% mức nền)"
+          description: "Chỉ số nghiệp vụ Lớp 4 tụt mạnh dù hạ tầng có thể vẫn UP — kiểm tra ngay luồng tiếp nhận."
+
+      # 9. Đăng nhập quản trị bất thường (sai VPN 2FA hoặc brute-force admin)
+      - alert: HIS_AdminAuthAnomaly
+        expr: sum(increase(his_admin_auth_denied_total[5m])) >= 3 or sum(increase(his_auth_failures_total{role="admin"}[5m])) >= 5
+        for: 1m
+        labels:
+          severity: S1
+          layer: security
+        annotations:
+          summary: "Phát hiện đăng nhập quản trị thất bại liên tiếp bất thường"
+          description: "Có >= 3 lần sai VPN 2FA hoặc >= 5 lần dò mật khẩu tài khoản admin trong 5 phút."
+
+      # 10. Nhịp tim sống gửi sang Watchdog ở Site B (Dead Man's Switch)
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: watchdog
+        annotations:
+          summary: "Tín hiệu sống hệ thống giám sát Site A"
+          description: "Cảnh báo luôn nổ để Site B xác nhận Prometheus + Alertmanager Site A đang hoạt động."

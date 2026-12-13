@@ -1,0 +1,89 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    env: prod
+    site: a
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 172.16.40.61:9093
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - 127.0.0.1:9090
+
+  # Lớp 1: Đo kiểm từ ngoài Site A (HTTPS, độ trễ, hạn chứng chỉ)
+  - job_name: blackbox_https
+    metrics_path: /probe
+    params:
+      module: [http_2xx_tls]
+    static_configs:
+      - targets:
+          - https://172.16.10.100/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 172.16.40.62:9115
+
+  # Lớp 2: Hạ tầng (Host, PostgreSQL, etcd, Patroni)
+  - job_name: node
+    static_configs:
+      - targets:
+          - 172.16.40.63:9100
+
+  - job_name: postgres
+    static_configs:
+      - targets:
+          - 172.16.40.64:9187
+
+  - job_name: etcd
+    static_configs:
+      - targets:
+          - 172.16.30.11:2379
+          - 172.16.30.12:2379
+          - 172.16.30.13:2379
+
+  - job_name: patroni
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 172.16.30.21:8008
+          - 172.16.30.22:8008
+          - 172.16.30.23:8008
+
+  # Lớp 3: Ứng dụng & Proxy HAProxy
+  - job_name: his_app
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 172.16.20.31:3000
+          - 172.16.20.32:3000
+
+  - job_name: haproxy
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 172.16.20.101:8404
+          - 172.16.20.102:8404
+
+  # Lớp 4 & Tổng hợp Backup/DR/Security Audit
+  - job_name: his_exporter
+    static_configs:
+      - targets:
+          - 172.16.40.65:9199
+
+  - job_name: loki
+    static_configs:
+      - targets:
+          - 172.16.40.67:3100

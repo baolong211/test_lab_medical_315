@@ -1,0 +1,38 @@
+version: "prometheus/v1"
+service: "his-prod"
+labels:
+  env: "prod"
+  site: "a"
+
+slos:
+  - name: "availability"
+    objective: 99.9
+    description: "Kha dung ung dung HIS PROD >= 99.9% (chong loi HTTP 5xx)"
+    sli:
+      events:
+        error_query: sum(rate(his_http_requests_total{status_code=~"5.."}[{{.window}}]))
+        total_query: sum(rate(his_http_requests_total[{{.window}}]))
+    alerting:
+      name: "HISAvailabilitySLOBurn"
+      page_alert:
+        labels:
+          severity: "S1"
+      ticket_alert:
+        labels:
+          severity: "S2"
+
+  - name: "latency-p95"
+    objective: 95.0
+    description: "Do tre phan hoi <= 0.8s cho >= 95% requests (p95 < 0.8s)"
+    sli:
+      events:
+        error_query: sum(rate(his_http_request_duration_seconds_count[{{.window}}])) - sum(rate(his_http_request_duration_seconds_bucket{le="0.8"}[{{.window}}]))
+        total_query: sum(rate(his_http_request_duration_seconds_count[{{.window}}]))
+    alerting:
+      name: "HISLatencySLOBurn"
+      page_alert:
+        labels:
+          severity: "S2"
+      ticket_alert:
+        labels:
+          severity: "S3"

@@ -1,0 +1,34 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://172.16.40.67:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: vpn-auth
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: vpn_auth
+          site: a
+          __path__: /var/log/his-audit/vpn-auth.jsonl
+
+  - job_name: bastion-sessions
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: bastion_sessions
+          site: a
+          __path__: /var/log/his-audit/bastion-sessions.jsonl
+
+  - job_name: openbao-audit
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: openbao_audit
+          site: a
+          __path__: /openbao/audit/openbao-audit.log

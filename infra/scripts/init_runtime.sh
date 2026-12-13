@@ -13,9 +13,10 @@ PROD_SECRETS="${RUNTIME_DIR}/prod-a.secrets.env"
 ENV_SECRETS="${RUNTIME_DIR}/envs.secrets.env"
 BACKUP_SECRETS="${RUNTIME_DIR}/backup.secrets.env"
 SEC_SECRETS="${RUNTIME_DIR}/sec.secrets.env"
+OBS_SECRETS="${RUNTIME_DIR}/obs.secrets.env"
 AGE_KEY_FILE="${RUNTIME_DIR}/breakglass.age.key"
 
-mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}" "${RUNTIME_DIR}/vpn"
+mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}" "${RUNTIME_DIR}/vpn" "${RUNTIME_DIR}/obs/rules"
 
 if [[ ! -f "${ZONE_FILE}" ]]; then
   cp "${ZONE_TPL}" "${ZONE_FILE}"
@@ -97,4 +98,17 @@ VPN_OPS_TOTP_SECRET=${TOTP_SEC}
 EOF
   chmod 600 "${SEC_SECRETS}" 2>/dev/null || true
   echo "[init_runtime] Đã sinh bí mật VPN + TOTP 2FA vào runtime/sec.secrets.env."
+fi
+
+if [[ ! -f "${OBS_SECRETS}" ]]; then
+  cat > "${OBS_SECRETS}" <<EOF
+GOALERT_DB_PASS=$(openssl rand -hex 16)
+GOALERT_ENC_KEY=$(openssl rand -hex 32)
+GOALERT_ADMIN_PASS=$(openssl rand -hex 12)
+GRAFANA_ADMIN_PASS=$(openssl rand -hex 12)
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+EOF
+  chmod 600 "${OBS_SECRETS}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh bí mật GoAlert & Grafana vào runtime/obs.secrets.env."
 fi

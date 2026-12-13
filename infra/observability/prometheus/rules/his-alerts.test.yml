@@ -1,0 +1,180 @@
+rule_files:
+  - his-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # 1. Website down + 3. TLS cert sap het han
+  - interval: 15s
+    input_series:
+      - series: 'probe_success{job="blackbox_https",instance="https://172.16.10.100/health"}'
+        values: '0+0x30'
+      - series: 'probe_ssl_earliest_cert_expiry{job="blackbox_https",instance="https://172.16.10.100/health"}'
+        values: '86400+0x30'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HIS_WebsiteDown
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: external
+            exp_annotations:
+              summary: "Cổng web HIS không truy cập được từ ngoài"
+              description: "Blackbox probe vào HTTPS VIP Site A trả về lỗi trong 1 phút liên tục."
+      - eval_time: 5m
+        alertname: HIS_TLSCertExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              layer: external
+            exp_annotations:
+              summary: "Chứng chỉ TLS của cổng HIS sắp hết hạn (< 15 ngày)"
+              description: "Cần gia hạn ACME step-ca cho his-gw trước khi chứng chỉ hết hiệu lực."
+
+  # 2. Do tre p95 > 0.8s
+  - interval: 15s
+    input_series:
+      - series: 'his_http_request_duration_seconds_bucket{le="0.8"}'
+        values: '0+1x50'
+      - series: 'his_http_request_duration_seconds_bucket{le="1.5"}'
+        values: '0+10x50'
+      - series: 'his_http_request_duration_seconds_bucket{le="+Inf"}'
+        values: '0+10x50'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HIS_HighLatencyP95
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              layer: application
+            exp_annotations:
+              summary: "Độ trễ p95 của ứng dụng HIS vượt 0.8s"
+              description: "Độ trễ p95 hiện tại là 1.46s."
+
+  # 4. Postgres / Patroni / etcd mat quorum (test pg_up == 0 va truong hop khoe manh)
+  - interval: 15s
+    input_series:
+      - series: 'pg_up{job="postgres"}'
+        values: '0+0x10'
+      - series: 'patroni_primary{job="patroni"}'
+        values: '0+0x10'
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-1"}'
+        values: '1+0x10'
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-2"}'
+        values: '0+0x10'
+      - series: 'etcd_server_has_leader{job="etcd",instance="etcd-3"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HIS_PostgresDownOrNoPrimary
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: infra
+            exp_annotations:
+              summary: "PostgreSQL hoặc cụm Patroni/etcd mất khả năng phục vụ"
+              description: "pg_up=0, không có Patroni Primary hoặc mất quorum etcd (< 2/3 nút)."
+
+  # 5. Do tre nhan ban Site B > 30s
+  - interval: 15s
+    input_series:
+      - series: 'his_standby_replication_lag_seconds{job="his_exporter"}'
+        values: '45+0x15'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HIS_ReplicationLagHigh
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: dr
+            exp_annotations:
+              summary: "Độ trễ nhân bản sang Standby vượt 30 giây"
+              description: "Kiểm tra đường truyền WAN giữa Site A <-> Site B và trạng thái Patroni Standby."
+
+  # 6a. DR Drill that bai
+  - interval: 15s
+    input_series:
+      - series: 'his_backup_last_success_timestamp_seconds{job="his_exporter"}'
+        values: '0+0x30'
+      - series: 'his_dr_drill_last_status{job="his_exporter"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HIS_BackupStaleOrDrillFailed
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: backup
+            exp_annotations:
+              summary: "Sao lưu quá hạn (> 26h) hoặc diễn tập khôi phục DR Drill thất bại"
+              description: "Kiểm tra pgBackRest/RustFS Site B hoặc log của infra/scripts/dr_drill.sh."
+
+  # 6b. Backup qua han > 26h du DR Drill = 1
+  - interval: 1m
+    input_series:
+      - series: 'his_backup_last_success_timestamp_seconds{job="his_exporter"}'
+        values: '0+0x1650'
+      - series: 'his_dr_drill_last_status{job="his_exporter"}'
+        values: '1+0x1650'
+    alert_rule_test:
+      - eval_time: 27h
+        alertname: HIS_BackupStaleOrDrillFailed
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: backup
+            exp_annotations:
+              summary: "Sao lưu quá hạn (> 26h) hoặc diễn tập khôi phục DR Drill thất bại"
+              description: "Kiểm tra pgBackRest/RustFS Site B hoặc log của infra/scripts/dr_drill.sh."
+
+  # 7. O dia trong < 15%
+  - interval: 15s
+    input_series:
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",fstype="ext4"}'
+        values: '10+0x30'
+      - series: 'node_filesystem_size_bytes{mountpoint="/",fstype="ext4"}'
+        values: '100+0x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HIS_DiskSpaceLow
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              layer: infra
+            exp_annotations:
+              summary: "Dung lượng ổ đĩa trống dưới 15%"
+              description: "Cần dọn WAL/container log hoặc mở rộng volume dữ liệu."
+
+  # 8. Phieu kham tut bat thuong (< 30% baseline)
+  - interval: 1m
+    input_series:
+      - series: 'his_orders_baseline_hour{job="his_exporter"}'
+        values: '100+0x20'
+      - series: 'his_orders_last_hour{job="his_exporter"}'
+        values: '10+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: HIS_BusinessOrdersDrop
+        exp_alerts:
+          - exp_labels:
+              severity: S2
+              layer: business
+            exp_annotations:
+              summary: "Lượng phiếu khám theo giờ giảm bất thường (< 30% mức nền)"
+              description: "Chỉ số nghiệp vụ Lớp 4 tụt mạnh dù hạ tầng có thể vẫn UP — kiểm tra ngay luồng tiếp nhận."
+
+  # 9. Dang nhap quan tri that bai bat thuong
+  - interval: 15s
+    input_series:
+      - series: 'his_admin_auth_denied_total{job="his_exporter"}'
+        values: '0 1 2 3 4 4 4 4 4 4'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HIS_AdminAuthAnomaly
+        exp_alerts:
+          - exp_labels:
+              severity: S1
+              layer: security
+            exp_annotations:
+              summary: "Phát hiện đăng nhập quản trị thất bại liên tiếp bất thường"
+              description: "Có >= 3 lần sai VPN 2FA hoặc >= 5 lần dò mật khẩu tài khoản admin trong 5 phút."

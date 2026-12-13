@@ -11,6 +11,7 @@ HAPROXY_IMAGE := his-haproxy-vip:local
 GW_IMAGE      := his-gateway-waf:local
 VPN_IMAGE     := his-vpn-2fa:local
 BASTION_IMAGE := his-bastion:local
+OBS_EXP_IMAGE := his-obs-exporter:local
 TOOLS_RUN := docker run --rm \
 	-v "$(CURDIR):/workspace" \
 	-v /var/run/docker.sock:/var/run/docker.sock \
@@ -21,8 +22,8 @@ TOOLS_RUN := docker run --rm \
         app-build app-test infra-images \
         up destroy apply-env wan-cut wan-restore wan-status dns-site-a dns-site-b \
         rotate-db-pass backup-full backup-diff backup-offsite \
-        ssh-jit audit-ship hardening-audit \
-        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr verify-sec
+        ssh-jit audit-ship hardening-audit obs-test-rules \
+        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr verify-sec verify-obs
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -75,6 +76,7 @@ infra-images: ## Build các image hạ tầng (tools, wan-router, app, patroni-p
 	docker build -t $(GW_IMAGE) infra/images/gateway-waf/
 	docker build -t $(VPN_IMAGE) infra/images/vpn-2fa/
 	docker build -t $(BASTION_IMAGE) infra/images/bastion/
+	docker build -t $(OBS_EXP_IMAGE) infra/images/obs-exporter/
 
 up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + WAF + Backup 3-2-1 + DEV/QC/STAG) bằng 1 lệnh
 	bash infra/scripts/init_runtime.sh
@@ -128,6 +130,23 @@ up: infra-images ## Dựng toàn bộ hệ thống (Lõi 2 Site + PROD A/B HA + 
 	bash infra/scripts/apply_env.sh dev
 	bash infra/scripts/apply_env.sh qc
 	bash infra/scripts/apply_env.sh stag
+	bash infra/scripts/prepare_obs_configs.sh
+	@set -a; source runtime/prod-a.secrets.env; source runtime/backup.secrets.env; source runtime/obs.secrets.env; set +a; \
+	STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+	docker run --rm \
+		-v "$(CURDIR):/workspace" \
+		-v /var/run/docker.sock:/var/run/docker.sock \
+		-w /workspace \
+		-e "TF_VAR_host_project_dir=$(CURDIR)" \
+		-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+		-e "TF_VAR_pg_superuser_pass=$$PG_SUPERUSER_PASS" \
+		-e "TF_VAR_rustfs_access_key=$$S3_ACCESS_KEY" \
+		-e "TF_VAR_rustfs_secret_key=$$S3_SECRET_KEY" \
+		-e "TF_VAR_goalert_db_pass=$$GOALERT_DB_PASS" \
+		-e "TF_VAR_goalert_enc_key=$$GOALERT_ENC_KEY" \
+		-e "TF_VAR_grafana_admin_pass=$$GRAFANA_ADMIN_PASS" \
+		$(TOOLS_IMAGE) bash -c 'set -e; tofu -chdir=/workspace/infra/observability init -input=false; tofu -chdir=/workspace/infra/observability apply -auto-approve -input=false'
+	bash infra/scripts/bootstrap_obs.sh
 
 apply-env: ## Áp dụng cấu hình & nâng bậc cho 1 môi trường riêng (vd: make apply-env ENV=stag)
 	bash infra/scripts/apply_env.sh "$(ENV)"
@@ -135,6 +154,21 @@ apply-env: ## Áp dụng cấu hình & nâng bậc cho 1 môi trường riêng (
 destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	@if [ -f runtime/state.passphrase ]; then \
 		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
+		if [ -f "infra/observability/terraform.tfstate" ]; then \
+			docker run --rm \
+				-v "$(CURDIR):/workspace" \
+				-v /var/run/docker.sock:/var/run/docker.sock \
+				-w /workspace \
+				-e "TF_VAR_host_project_dir=$(CURDIR)" \
+				-e "TF_VAR_state_passphrase=$$STATE_PASS" \
+				-e "TF_VAR_pg_superuser_pass=dummy" \
+				-e "TF_VAR_rustfs_access_key=dummy" \
+				-e "TF_VAR_rustfs_secret_key=dummy" \
+				-e "TF_VAR_goalert_db_pass=dummy" \
+				-e "TF_VAR_goalert_enc_key=dummy" \
+				-e "TF_VAR_grafana_admin_pass=dummy" \
+				$(TOOLS_IMAGE) bash -c 'tofu -chdir=/workspace/infra/observability init -input=false && tofu -chdir=/workspace/infra/observability destroy -auto-approve -input=false'; \
+		fi; \
 		for env in dev qc stag; do \
 			if [ -f "environments/$$env/terraform.tfstate" ]; then \
 				docker run --rm \
@@ -199,7 +233,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/sec.secrets.env runtime/vpn runtime/ssh-jit runtime/ssh-jit-test runtime/hardening-report.json runtime/breakglass.age.key runtime/dr-drill-latest.json
+	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/sec.secrets.env runtime/obs.secrets.env runtime/obs runtime/vpn runtime/ssh-jit runtime/ssh-jit-test runtime/hardening-report.json runtime/breakglass.age.key runtime/dr-drill-latest.json
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -260,3 +294,9 @@ hardening-audit: ## Chạy Lynis và kiểm tra các chốt hardening CIS trên 
 
 verify-sec: ## Kiểm chứng VPN 2FA, Bastion SSH CA JIT, ghi phiên, audit WORM và hardening Lynis
 	bash infra/scripts/verify_sec.sh
+
+obs-test-rules: ## Kiểm tra cú pháp và chạy promtool test rules cho 9 cảnh báo bắt buộc + SLO
+	@$(TOOLS_RUN) bash -c 'set -e; promtool check rules /workspace/infra/observability/prometheus/rules/his-alerts.yml; promtool test rules /workspace/infra/observability/prometheus/rules/his-alerts.test.yml'
+
+verify-obs: ## Kiểm chứng Giám sát 4 lớp, 9 cảnh báo (Phép thử #9), GoAlert 15p, Watchdog Site B & Grafana
+	bash infra/scripts/verify_obs.sh
