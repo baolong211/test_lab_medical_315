@@ -166,6 +166,7 @@ deploy-env: ## Triển khai ứng dụng HIS tới 1 môi trường (vd: make de
 	bash infra/scripts/deploy_env.sh "$(ENV)" "$(IMAGE)" --app-version "$(or $(VER),1.0.0)"
 
 destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
+	@docker rm -f $$(docker ps -a --format '{{.Names}}' | grep -E '^his-(app-|dev-app-|qc-app-|stag-app-|cicd-|pitr-|dr-drill-|vpn-test-)') >/dev/null 2>&1 || true
 	@if [ -f runtime/state.passphrase ]; then \
 		STATE_PASS="$$(tr -d '\r\n' < runtime/state.passphrase)"; \
 		if [ -f "infra/cicd/terraform.tfstate" ]; then \
