@@ -22,8 +22,8 @@ TOOLS_RUN := docker run --rm \
         app-build app-test infra-images \
         up destroy apply-env deploy-env wan-cut wan-restore wan-status dns-site-a dns-site-b \
         rotate-db-pass backup-full backup-diff backup-offsite \
-        ssh-jit audit-ship hardening-audit obs-test-rules \
-        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr verify-sec verify-obs verify-cicd
+        ssh-jit audit-ship hardening-audit obs-test-rules rebuild-zero \
+        dr-drill dr-failover dr-failback verify-net verify-ha verify-web verify-dr verify-sec verify-obs verify-cicd verify-chaos verify-all
 
 help: ## In danh sách lệnh và mô tả
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -257,7 +257,7 @@ destroy: ## Hủy sạch toàn bộ hạ tầng bằng 1 lệnh (OpenTofu)
 	else \
 		echo "Không có state hạ tầng cần hủy."; \
 	fi
-	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/sec.secrets.env runtime/obs.secrets.env runtime/obs runtime/cicd.secrets.env runtime/cicd runtime/deploy-*.last-good runtime/vpn runtime/ssh-jit runtime/ssh-jit-test runtime/hardening-report.json runtime/breakglass.age.key runtime/dr-drill-latest.json
+	@rm -rf runtime/coredns runtime/certs runtime/nginx runtime/openbao-init.json runtime/prod-a.secrets.env runtime/envs.secrets.env runtime/backup.secrets.env runtime/sec.secrets.env runtime/obs.secrets.env runtime/obs runtime/cicd.secrets.env runtime/cicd runtime/deploy-*.last-good runtime/load-test-report.json runtime/chaos-restore-check runtime/vpn runtime/ssh-jit runtime/ssh-jit-test runtime/hardening-report.json runtime/breakglass.age.key runtime/dr-drill-latest.json
 
 wan-cut: ## Mô phỏng cắt đứt kết nối WAN giữa Site A và Site B
 	docker exec his-wan-router /usr/local/bin/wan-ctl.sh cut
@@ -327,3 +327,21 @@ verify-obs: ## Kiểm chứng Giám sát 4 lớp, 9 cảnh báo (Phép thử #9)
 
 verify-cicd: ## Kiểm chứng GitLab CE, RBAC cio, MR Gate, QC 12h/17h, nhánh khẩn và Phép thử #6, #7
 	bash infra/scripts/verify_cicd.sh
+
+rebuild-zero: ## Dựng lại Site A từ con số 0 chỉ từ kho Break-Glass Site B (Phép thử #5)
+	bash infra/scripts/rebuild_from_zero.sh
+
+verify-chaos: ## Diễn tập sự cố S1/S6, tải chuẩn 7.000 lượt khám (#10), gói #5 & nâng bậc IaC
+	bash infra/scripts/verify_chaos_and_load.sh
+
+verify-all: ## Chạy tuần tự toàn bộ bộ kiểm thử nghiệm thu (#1 đến #10 + bảo mật + CI/CD + Chaos)
+	$(MAKE) app-test
+	$(MAKE) scan-secrets
+	$(MAKE) verify-net
+	$(MAKE) verify-ha
+	$(MAKE) verify-web
+	$(MAKE) verify-dr
+	$(MAKE) verify-sec
+	$(MAKE) verify-obs
+	$(MAKE) verify-cicd
+	$(MAKE) verify-chaos
