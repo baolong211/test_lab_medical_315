@@ -8,6 +8,7 @@ ARG GITLEAKS_VERSION=8.30.1
 ARG TRIVY_VERSION=0.77.0
 ARG PROMETHEUS_VERSION=3.16.0
 ARG SLOTH_VERSION=0.16.0
+ARG DOCKER_CLI_VERSION=27.5.1
 
 # 1. Công cụ hệ thống, mạng, DB và sao lưu
 RUN apt-get update -y && apt-get install -y --no-install-recommends \
@@ -50,7 +51,14 @@ RUN set -eux; \
     curl -fsSL "https://github.com/slok/sloth/releases/download/v${SLOTH_VERSION}/sloth-linux-amd64" \
       -o /usr/local/bin/sloth; \
     chmod 0755 /usr/local/bin/sloth; \
+    # Docker CLI tĩnh để Runner và script triển khai điều khiển container qua Docker socket (Apache-2.0)
+    curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_CLI_VERSION}.tgz" \
+      | tar -xz -C /tmp/dl docker/docker; \
+    install -m 0755 /tmp/dl/docker/docker /usr/local/bin/docker; \
     rm -rf /tmp/dl
+
+# Tải sẵn CSDL lỗ hổng Trivy để job CI/CD trong mạng Quản trị cô lập quét CVE offline
+RUN trivy image --download-db-only
 
 RUN git config --global --add safe.directory /workspace
 

@@ -14,9 +14,10 @@ ENV_SECRETS="${RUNTIME_DIR}/envs.secrets.env"
 BACKUP_SECRETS="${RUNTIME_DIR}/backup.secrets.env"
 SEC_SECRETS="${RUNTIME_DIR}/sec.secrets.env"
 OBS_SECRETS="${RUNTIME_DIR}/obs.secrets.env"
+CICD_SECRETS="${RUNTIME_DIR}/cicd.secrets.env"
 AGE_KEY_FILE="${RUNTIME_DIR}/breakglass.age.key"
 
-mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}" "${RUNTIME_DIR}/vpn" "${RUNTIME_DIR}/obs/rules"
+mkdir -p "${ZONE_DIR}" "${RUNTIME_DIR}/certs" "${NGINX_CONF_DST}" "${RUNTIME_DIR}/vpn" "${RUNTIME_DIR}/obs/rules" "${RUNTIME_DIR}/cicd"
 
 if [[ ! -f "${ZONE_FILE}" ]]; then
   cp "${ZONE_TPL}" "${ZONE_FILE}"
@@ -111,4 +112,17 @@ TELEGRAM_CHAT_ID=
 EOF
   chmod 600 "${OBS_SECRETS}" 2>/dev/null || true
   echo "[init_runtime] Đã sinh bí mật GoAlert & Grafana vào runtime/obs.secrets.env."
+fi
+
+if [[ ! -f "${CICD_SECRETS}" ]] || grep -q '^GITLAB_ROOT_PASS=HisRoot!' "${CICD_SECRETS}"; then
+  cat > "${CICD_SECRETS}" <<EOF
+GITLAB_ROOT_PASS=K9m!$(openssl rand -hex 12)
+GITLAB_ROOT_TOKEN=glpat-x9k$(openssl rand -hex 12)
+GITLAB_CIO_PASS=Z4p!$(openssl rand -hex 12)
+GITLAB_LEAD_PASS=Q8v!$(openssl rand -hex 12)
+GITLAB_DEV_PASS=W3n!$(openssl rand -hex 12)
+GITLAB_QC_PASS=V6k!$(openssl rand -hex 12)
+EOF
+  chmod 600 "${CICD_SECRETS}" 2>/dev/null || true
+  echo "[init_runtime] Đã sinh bí mật GitLab CE (root, cio, lead1, dev1, qc1) vào runtime/cicd.secrets.env."
 fi

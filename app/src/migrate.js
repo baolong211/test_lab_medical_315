@@ -67,7 +67,7 @@ async function migrateDown(migrationsDir, targetVersion) {
 async function main() {
   const cmd = process.argv[2] || "up";
   const arg = process.argv[3] || "";
-  const migrationsDir = path.join(__dirname, "..", "migrations");
+  const migrationsDir = process.env.MIGRATIONS_DIR || path.join(__dirname, "..", "migrations");
 
   try {
     if (cmd === "up") {

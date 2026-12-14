@@ -32,17 +32,20 @@ docker run --rm -v his_step_ca_data:/step:ro -v "${STAGE_DIR}:/out" his-tools:lo
 
 # Mã hóa bộ bí mật & khóa Break-Glass bằng age
 AGE_PUB="$(docker run --rm -i his-tools:local age-keygen -y < runtime/breakglass.age.key)"
-tar -czf - \
-  runtime/openbao-init.json \
-  runtime/prod-a.secrets.env \
-  runtime/envs.secrets.env \
-  runtime/backup.secrets.env \
-  runtime/sec.secrets.env \
-  runtime/obs.secrets.env \
-  runtime/state.passphrase \
-  runtime/step-ca.password \
-  infra/core/terraform.tfstate \
-  infra/prod-a/terraform.tfstate \
+SECRET_ITEMS=(
+  runtime/openbao-init.json
+  runtime/prod-a.secrets.env
+  runtime/envs.secrets.env
+  runtime/backup.secrets.env
+  runtime/sec.secrets.env
+  runtime/obs.secrets.env
+  runtime/state.passphrase
+  runtime/step-ca.password
+  infra/core/terraform.tfstate
+  infra/prod-a/terraform.tfstate
+)
+[[ -f runtime/cicd.secrets.env ]] && SECRET_ITEMS+=(runtime/cicd.secrets.env)
+tar -czf - "${SECRET_ITEMS[@]}" \
   | docker run --rm -i his-tools:local age -r "${AGE_PUB}" > "${STAGE_DIR}/breakglass-secrets.tar.gz.age"
 
 cp -r runtime/coredns runtime/nginx runtime/certs "${STAGE_DIR}/configs/"

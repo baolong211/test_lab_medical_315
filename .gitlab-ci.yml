@@ -1,0 +1,102 @@
+image: his-tools:local
+
+stages:
+  - security_test
+  - build
+  - deploy_dev
+  - deploy_qc
+  - deploy_stag
+  - deploy_prod
+  - post_emergency
+
+secret_scan:
+  stage: security_test
+  script:
+    - gitleaks detect --no-git --source . --redact -v
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH =~ /^cio\//'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+
+build_and_test:
+  stage: build
+  script:
+    - docker build -t "his-app:${CI_COMMIT_SHORT_SHA}" app/
+    - docker run --rm "his-app:${CI_COMMIT_SHORT_SHA}" node --test tests/unit.test.js
+    - trivy image --skip-db-update --severity HIGH,CRITICAL --exit-code 1 "his-app:${CI_COMMIT_SHORT_SHA}"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH =~ /^cio\//'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+
+deploy_dev:
+  stage: deploy_dev
+  script:
+    - bash "${HOST_PROJECT_DIR}/infra/scripts/deploy_env.sh" dev "his-app:${CI_COMMIT_SHORT_SHA}" --app-version "dev-${CI_COMMIT_SHORT_SHA}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_PIPELINE_SOURCE != "schedule" && $RUN_QC != "true"'
+
+deploy_qc_scheduled:
+  stage: deploy_qc
+  script:
+    - bash "${HOST_PROJECT_DIR}/infra/scripts/deploy_env.sh" qc "his-app:${CI_COMMIT_SHORT_SHA}" --app-version "qc-${CI_COMMIT_SHORT_SHA}" --skip-smoke
+    - |
+      set -a
+      source "${HOST_PROJECT_DIR}/runtime/envs.secrets.env"
+      set +a
+      set +e
+      docker run --rm --network net-a-dmz --dns 172.16.10.53 \
+        -v "${HOST_PROJECT_DIR}:/workspace:ro" -w /workspace \
+        -e "BASE_URL=https://qc.his.internal" \
+        -e "SMOKE_USER=qc" \
+        -e "SMOKE_PASS=${QC_SEED_QC_PASS}" \
+        -e "CA_CERT_PATH=/workspace/runtime/certs/root_ca.crt" \
+        his-tools:local pytest -q -p no:cacheprovider app/tests/e2e_smoke.py
+      SMOKE_RC=$?
+      set -e
+      if [[ "${SMOKE_RC}" -eq 0 ]]; then
+        python3 "${HOST_PROJECT_DIR}/infra/scripts/qc_report_gitlab.py" \
+          --status pass --api-url "${GITLAB_API_URL}" --token "${GITLAB_BOT_TOKEN}" \
+          --project-id "${CI_PROJECT_ID}" --sha "${CI_COMMIT_SHA}"
+      else
+        python3 "${HOST_PROJECT_DIR}/infra/scripts/qc_report_gitlab.py" \
+          --status fail --api-url "${GITLAB_API_URL}" --token "${GITLAB_BOT_TOKEN}" \
+          --project-id "${CI_PROJECT_ID}" --sha "${CI_COMMIT_SHA}" \
+          --summary "E2E smoke test thất bại trên https://qc.his.internal (exit=${SMOKE_RC})."
+        exit "${SMOKE_RC}"
+      fi
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && ($CI_PIPELINE_SOURCE == "schedule" || $RUN_QC == "true")'
+
+deploy_stag:
+  stage: deploy_stag
+  script:
+    - bash "${HOST_PROJECT_DIR}/infra/scripts/deploy_env.sh" stag "his-app:${CI_COMMIT_SHORT_SHA}" --app-version "stag-${CI_COMMIT_SHORT_SHA}"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy_prod:
+  stage: deploy_prod
+  when: manual
+  script:
+    - |
+      if [[ "${GITLAB_USER_LOGIN:-}" != "cio" ]]; then
+        echo "CHẶN: Chỉ tài khoản cio được phép triển khai PROD (người kích hoạt: ${GITLAB_USER_LOGIN:-unknown})" >&2
+        exit 1
+      fi
+      bash "${HOST_PROJECT_DIR}/infra/scripts/deploy_env.sh" prod "his-app:${CI_COMMIT_SHORT_SHA}" --app-version "${CI_COMMIT_REF_NAME}"
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_COMMIT_BRANCH =~ /^cio\//'
+
+emergency_back_merge:
+  stage: post_emergency
+  needs: ["build_and_test"]
+  script:
+    - python3 "${HOST_PROJECT_DIR}/infra/scripts/emergency_back_merge.py" --api-url "${GITLAB_API_URL}" --token "${GITLAB_BOT_TOKEN}" --project-id "${CI_PROJECT_ID}" --source-branch "${CI_COMMIT_BRANCH}" --target-branch develop
+  rules:
+    - if: '$CI_COMMIT_BRANCH =~ /^cio\//'
