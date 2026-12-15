@@ -156,7 +156,8 @@ docker exec -u postgres his-pg-a1 pgbackrest --stanza=his-prod --repo=1 stanza-c
 
 echo "[rebuild] 6. Khôi phục OpenBao snapshot và unseal cụm 3 nút..."
 for _ in $(seq 1 20); do
-  if docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json >/dev/null 2>&1; then
+  BAO_ST="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null || true)"
+  if [[ "${BAO_ST}" == *'"initialized"'* ]]; then
     break
   fi
   sleep 1
@@ -165,13 +166,20 @@ done
 KEY1="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[0]' < runtime/openbao-init.json)"
 KEY2="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[1]' < runtime/openbao-init.json)"
 
-INIT_NOW="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null | docker run --rm -i his-tools:local jq -r '.initialized // false')"
+BAO_ST="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null || true)"
+INIT_NOW="$(printf '%s' "${BAO_ST}" | docker run --rm -i his-tools:local jq -r '.initialized // false')"
 if [[ "${INIT_NOW}" != "true" ]]; then
   TMP_INIT="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator init -key-shares=1 -key-threshold=1 -format=json)"
   TMP_KEY="$(printf '%s' "${TMP_INIT}" | docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[0]')"
   TMP_TOK="$(printf '%s' "${TMP_INIT}" | docker run --rm -i his-tools:local jq -r '.root_token')"
   docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator unseal "${TMP_KEY}" >/dev/null
-  sleep 2
+  for _ in $(seq 1 15); do
+    ST_TMP="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null || true)"
+    if [[ "$(printf '%s' "${ST_TMP}" | docker run --rm -i his-tools:local jq -r 'if .standby == null then true else .standby end')" == "false" ]]; then
+      break
+    fi
+    sleep 1
+  done
   docker cp "${RESTORE_STAGE}/offsite/openbao.snap" his-bao-a1:/tmp/openbao.snap
   docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e "BAO_TOKEN=${TMP_TOK}" his-bao-a1 \
     bao operator raft snapshot restore -force /tmp/openbao.snap >/dev/null
