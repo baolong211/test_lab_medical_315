@@ -90,4 +90,7 @@ docker run --rm --network net-a-mgmt -v "${PROJECT_DIR}:/workspace" -w /workspac
         --provisioner admin --provisioner-password-file /workspace/runtime/step-ca.password --force
       echo '[issue_certs] Đã cấp chứng chỉ TLS cho cổng Web Gateway (his-web).'
     fi
+    chmod 0755 /workspace/runtime/certs
+    chmod 0644 /workspace/runtime/certs/*.crt
+    chmod 0600 /workspace/runtime/certs/*.key
   "
