@@ -72,17 +72,19 @@ docker run --rm -v "${PROJECT_DIR}:/workspace" -v /var/run/docker.sock:/var/run/
   his-tools:local bash -c 'set -e; tofu -chdir=/workspace/infra/prod-a init -input=false; tofu -chdir=/workspace/infra/prod-a apply -auto-approve -input=false'
 
 echo "[rebuild] 5. Khôi phục dữ liệu CSDL Site A từ kho pgBackRest ngoài Site (Site B)..."
-docker stop his-pg-a1 his-pg-a2 his-pg-a3 >/dev/null
-for i in 1 2 3; do
-  docker run --rm --network net-b-data \
-    -v "his_pg_a${i}:/pgdata" \
-    -e "S3_ACCESS_KEY=${S3_ACCESS_KEY}" \
-    -e "S3_SECRET_KEY=${S3_SECRET_KEY}" \
-    -e "BACKUP_CIPHER_PASS=${PGBACKREST_CIPHER_PASS}" \
-    --entrypoint bash his-patroni-pg16:local -c 'set -euo pipefail
-      rm -rf /pgdata/* /etc/pgbackrest
-      mkdir -p /etc/pgbackrest
-      cat > /etc/pgbackrest/pgbackrest.conf <<CFG
+docker stop his-pg-a1 his-pg-a2 his-pg-a3 >/dev/null 2>&1 || true
+docker exec -e ETCDCTL_API=3 his-etcd-a1 etcdctl --endpoints=http://127.0.0.1:2379 del --prefix /service/his-prod-pg >/dev/null 2>&1 || true
+
+# Khôi phục sạch pgBackRest về his_pg_a1 từ repo2 ngoài Site B (để Patroni a2/a3 tự basebackup từ a1)
+docker run --rm --network net-b-data \
+  -v "his_pg_a1:/pgdata" \
+  -e "S3_ACCESS_KEY=${S3_ACCESS_KEY}" \
+  -e "S3_SECRET_KEY=${S3_SECRET_KEY}" \
+  -e "BACKUP_CIPHER_PASS=${PGBACKREST_CIPHER_PASS}" \
+  --entrypoint bash his-patroni-pg16:local -c 'set -euo pipefail
+    rm -rf /pgdata/* /pgdata/.[!.]* /pgdata/..?* /etc/pgbackrest 2>/dev/null || true
+    mkdir -p /etc/pgbackrest
+    cat > /etc/pgbackrest/pgbackrest.conf <<CFG
 [global]
 process-max=2
 repo1-type=s3
@@ -102,26 +104,81 @@ pg1-path=/pgdata
 pg1-port=5432
 pg1-user=postgres
 CFG
-      pgbackrest --stanza=his-prod restore
-      chown -R 999:999 /pgdata
-    '
+    pgbackrest --stanza=his-prod --type=immediate --target-action=promote restore
+    sed -i "s/--stanza=his-prod archive-get/--stanza=his-prod --repo=2 archive-get/" /pgdata/postgresql.auto.conf 2>/dev/null || true
+    chown -R postgres:postgres /pgdata
+    chmod 0700 /pgdata
+  '
+
+for i in 2 3; do
+  docker run --rm --entrypoint bash -v "his_pg_a${i}:/pgdata" his-patroni-pg16:local \
+    -c 'rm -rf /pgdata/* /pgdata/.[!.]* /pgdata/..?* 2>/dev/null || true; chown -R postgres:postgres /pgdata && chmod 0700 /pgdata'
 done
-docker start his-pg-a1 his-pg-a2 his-pg-a3 >/dev/null
+
+docker start his-pg-a1 >/dev/null
+PG_PRIMARY_UP=false
+for _ in $(seq 1 30); do
+  if docker run --rm --network net-a-data his-tools:local curl -sf http://172.16.30.21:8008/primary >/dev/null 2>&1; then
+    PG_PRIMARY_UP=true
+    break
+  fi
+  sleep 2
+done
+[[ "${PG_PRIMARY_UP}" == "true" ]] || { echo "[rebuild] LỖI: his-pg-a1 không lên được Primary sau restore!" >&2; exit 1; }
+
+docker start his-pg-a2 his-pg-a3 >/dev/null
+
+# Tạo lại bucket his-backups-a và đồng bộ stanza trên RustFS Site A vừa dựng mới
+docker run --rm -i --network net-a-data -e "S3_AK=${S3_ACCESS_KEY}" -e "S3_SK=${S3_SECRET_KEY}" his-tools:local python3 - <<'PYEOF'
+import os, boto3
+from botocore.exceptions import ClientError
+s3 = boto3.client("s3", endpoint_url="http://172.16.30.50:9000", aws_access_key_id=os.environ["S3_AK"], aws_secret_access_key=os.environ["S3_SK"], region_name="us-east-1")
+try:
+    s3.head_bucket(Bucket="his-backups-a")
+except ClientError:
+    s3.create_bucket(Bucket="his-backups-a")
+PYEOF
+docker exec -u postgres his-pg-a1 pgbackrest --stanza=his-prod --repo=1 stanza-create >/dev/null 2>&1 || true
 
 echo "[rebuild] 6. Khôi phục OpenBao snapshot và unseal cụm 3 nút..."
-sleep 6
-KEY1="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[0]' < runtime/openbao-init.json)"
-KEY2="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[1]' < runtime/openbao-init.json)"
-ROOT_TOKEN="$(docker run --rm -i his-tools:local jq -r '.root_token' < runtime/openbao-init.json)"
-
-for c in his-bao-a1 his-bao-a2 his-bao-a3; do
-  docker exec -e BAO_ADDR=http://127.0.0.1:8200 "${c}" bao operator unseal "${KEY1}" >/dev/null || true
-  docker exec -e BAO_ADDR=http://127.0.0.1:8200 "${c}" bao operator unseal "${KEY2}" >/dev/null || true
+for _ in $(seq 1 20); do
+  if docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
 done
 
-docker cp "${RESTORE_STAGE}/offsite/openbao.snap" his-bao-a1:/tmp/openbao.snap
-docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e "BAO_TOKEN=${ROOT_TOKEN}" his-bao-a1 \
-  bao operator raft snapshot restore -force /tmp/openbao.snap >/dev/null || true
+KEY1="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[0]' < runtime/openbao-init.json)"
+KEY2="$(docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[1]' < runtime/openbao-init.json)"
+
+INIT_NOW="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null | docker run --rm -i his-tools:local jq -r '.initialized // false')"
+if [[ "${INIT_NOW}" != "true" ]]; then
+  TMP_INIT="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator init -key-shares=1 -key-threshold=1 -format=json)"
+  TMP_KEY="$(printf '%s' "${TMP_INIT}" | docker run --rm -i his-tools:local jq -r '.unseal_keys_b64[0]')"
+  TMP_TOK="$(printf '%s' "${TMP_INIT}" | docker run --rm -i his-tools:local jq -r '.root_token')"
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator unseal "${TMP_KEY}" >/dev/null
+  sleep 2
+  docker cp "${RESTORE_STAGE}/offsite/openbao.snap" his-bao-a1:/tmp/openbao.snap
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e "BAO_TOKEN=${TMP_TOK}" his-bao-a1 \
+    bao operator raft snapshot restore -force /tmp/openbao.snap >/dev/null
+fi
+
+docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator unseal "${KEY1}" >/dev/null 2>&1 || true
+docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator unseal "${KEY2}" >/dev/null 2>&1 || true
+for _ in $(seq 1 15); do
+  ST1="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null || true)"
+  if [[ "$(printf '%s' "${ST1}" | docker run --rm -i his-tools:local jq -r 'if .sealed == null then true else .sealed end')" == "false" ]] \
+     && [[ "$(printf '%s' "${ST1}" | docker run --rm -i his-tools:local jq -r 'if .standby == null then true else .standby end')" == "false" ]]; then
+    break
+  fi
+  sleep 1
+done
+
+for c in his-bao-a2 his-bao-a3; do
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 "${c}" bao operator raft join http://172.16.40.21:8200 >/dev/null 2>&1 || true
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 "${c}" bao operator unseal "${KEY1}" >/dev/null 2>&1 || true
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 "${c}" bao operator unseal "${KEY2}" >/dev/null 2>&1 || true
+done
 
 bash infra/scripts/bootstrap_prod_a.sh
 rm -rf "${RESTORE_STAGE}"
