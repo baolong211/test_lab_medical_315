@@ -183,6 +183,14 @@ if [[ "${INIT_NOW}" != "true" ]]; then
   docker cp "${RESTORE_STAGE}/offsite/openbao.snap" his-bao-a1:/tmp/openbao.snap
   docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e "BAO_TOKEN=${TMP_TOK}" his-bao-a1 \
     bao operator raft snapshot restore -force /tmp/openbao.snap >/dev/null
+  docker restart his-bao-a1 >/dev/null
+  for _ in $(seq 1 20); do
+    BAO_RST="$(docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao status -format=json 2>/dev/null || true)"
+    if [[ "${BAO_RST}" == *'"initialized"'* ]]; then
+      break
+    fi
+    sleep 1
+  done
 fi
 
 docker exec -e BAO_ADDR=http://127.0.0.1:8200 his-bao-a1 bao operator unseal "${KEY1}" >/dev/null 2>&1 || true
