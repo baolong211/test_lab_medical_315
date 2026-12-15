@@ -1,0 +1,379 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0" version="29.6.3" pages="2">
+  <diagram name="Kien truc 2 Site - 4 Vung - 4 Env" id="PovyDfNHR8roBzv_VjCp">
+    <mxGraphModel dx="4716" dy="2772" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1880" pageHeight="1280" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-11" parent="1" style="rounded=0.8;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="2090" width="1690" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-12" parent="1" style="text;strokeColor=default;fillColor=none;html=1;fontSize=23;fontStyle=1;verticalAlign=middle;align=center;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;SITE A - Chính (Dải mạng 172.16.10.0/24 - 172.16.53.0/24&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="1690" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Người dùng, bác sĩ, QC, App&lt;/b&gt;&lt;br&gt;&lt;br&gt;Chỉ đi qua HTTPS:443 (TLS step-ca&lt;/font&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="110" width="410" x="80" y="-200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Admin (Devops, CIO)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Bắt buộc VPN + 2FA trước khi SSH&lt;/font&gt;" vertex="1">
+          <mxGeometry height="110" width="410" x="520" y="-200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=light-dark(#E8D0D0,#512D2B);strokeColor=#b85450;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 1: DMZ - net-a-dmz (172.16.10.0/24, chỉ mở 443/tcp cho kết nối ngoài và VPN 1194/tcp)&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="290" width="1650" x="60" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Gateway WAF HA x2 (his-gw-a1/a2)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Nginx + ModSecurity OWASP CRS + Keepalived&lt;br&gt;&amp;nbsp;VIP 172.16.10.100:443 &lt;br&gt;(403 SQLi/XSS, 429 Login)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="80" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-17" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;fillColor=#dae8fc;strokeColor=#6c8ebf;" target="WpDpMOpmY7D8G1QUEMfq-15">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="285" />
+              <mxPoint x="20" />
+              <mxPoint x="20" y="275" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;VPN + 2FA TOTP (his-vpn-a)&lt;/b&gt;&lt;br&gt;&lt;br&gt;OpenVPN + oathtool + Firewall mặc định chặn&lt;br&gt;172.16.10.110:1194/tcp &lt;br&gt;tunnel 10.8.0.x, Bastion :22&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="570" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-20" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;strokeWidth=3;fillColor=#f8cecc;strokeColor=#b85450;" target="WpDpMOpmY7D8G1QUEMfq-18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="725" y="-40" />
+              <mxPoint x="1270" y="-40" />
+              <mxPoint x="1270" y="170" />
+              <mxPoint x="805" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https://fonts.googleapis.com/css?family=Be+Vietnam+Pro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;CoreDNS (his-coredns)&lt;/b&gt;&lt;br&gt;&lt;br&gt;TTL 10s, chuyển site A - B&lt;br&gt;172.16.10.53:53&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="300" x="1060" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https://fonts.googleapis.com/css?family=Be+Vietnam+Pro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Blackbox (Lớp 1) - Prometheus&lt;/b&gt;&lt;br&gt;&lt;br&gt;Đo HTTPS &amp;amp; TLS&lt;br&gt;172.16.10.62:9115&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="310" x="1380" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 2: Ứng dụng - net-a-app (172.16.20.0/24, internal = true &amp;amp; 4 môi trường cô lập)&amp;nbsp;&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="450" width="1650" x="60" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-27" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=3;fillColor=#dae8fc;strokeColor=#6c8ebf;" target="WpDpMOpmY7D8G1QUEMfq-25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Môi trường PROD (his-app-a1/a2)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Node.js non root&lt;br&gt;172.16.20.31:3000 &amp;amp; 172.16.20.32:3000&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="80" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https://fonts.googleapis.com/css?family=Be+Vietnam+Pro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;HAProxy + Keepalived VIP App&lt;/b&gt;&lt;br&gt;&lt;br&gt;TCP - Patroni Primary&lt;br&gt;VIP 172.16.20.100:5432&amp;nbsp; &lt;br&gt;(HA 172.16.20.101 &amp;amp; 172.16.20.102)&lt;br&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="80" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-26" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;fillColor=#dae8fc;strokeColor=#6c8ebf;" target="WpDpMOpmY7D8G1QUEMfq-24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="450" />
+              <mxPoint x="20" y="450" />
+              <mxPoint x="20" y="625" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;strokeWidth=3;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;3 môi trường cô lập&amp;nbsp;(Mạng nội bộ, PostgreSQL, App, Secret riêng)&amp;nbsp;&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="360" width="1130" x="570" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-29" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Môi trường DEV&lt;/b&gt;&lt;br&gt;&lt;br&gt;net-env-dev (172.16.51.0/24)&lt;br&gt;App: 172.16.20.41:3000&lt;/font&gt;&lt;div&gt;&lt;font&gt;dev.his.internal&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="350" x="590" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-30" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Môi trường QC&lt;/b&gt;&lt;br&gt;&lt;br&gt;net-env-qc (172.16.52.0/24)&lt;br&gt;App: 172.16.20.42:3000&lt;/font&gt;&lt;div&gt;&lt;font&gt;qc.his.internal&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font&gt;Cron 12h &amp;amp; 17h&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="350" x="960" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-31" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Môi trường STAG&lt;/b&gt;&lt;br&gt;&lt;br&gt;net-env-stag (172.16.53.0/24)&lt;br&gt;App: 172.16.20.43:3000&lt;/font&gt;&lt;div&gt;&lt;font&gt;stag.his.internal&lt;/font&gt;&lt;/div&gt;&lt;div&gt;HA (đổi db_nodes = 3)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="350" x="1330" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-32" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;strokeWidth=3;fillColor=#dae8fc;strokeColor=#6c8ebf;dashed=1;" target="WpDpMOpmY7D8G1QUEMfq-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-33" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#cdeb8b;strokeColor=#36393d;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 3: Dữ liệu - net-a-data (172.16.30.0/24, internal = true, TLS verify-full, pgaudit, backup 3-2-1)&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="290" width="1650" x="60" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-39" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=#008540;" target="WpDpMOpmY7D8G1QUEMfq-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-34" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;Patroni PostgreSQL 16 x3 (Sync)&lt;/b&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;172.16.30.21 &amp;amp; 172.16.30.22 &amp;amp; 172.16.30.23&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;(Port 5432)&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;Nhân bản đồng bộ (không mất dữ liệu)&lt;/span&gt;&lt;/font&gt;&lt;div&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;verify-full, scram-sha-256, pgaudit&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="470" x="80" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-35" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;etcd Raft Quorum x3&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.30.11/.12/.13 :2379&lt;br&gt;Bầu chọn Patroni Primary&lt;br&gt;&lt;/font&gt;&lt;div&gt;Mất Quorum thì khóa ghi&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="350" x="580" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-36" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https://fonts.googleapis.com/css?family=Be+Vietnam+Pro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;HAProxy Data VIP&lt;/b&gt;&lt;br&gt;&lt;br&gt;VIP 172.16.30.100:5432&lt;br&gt;Route port data tới Patroni Primary&lt;br&gt;&lt;/font&gt;&lt;div&gt;API Patroni :8008&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="350" x="960" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-37" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;RustFS S3 Site A&lt;/b&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;172.16.30.50:9000&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;Bucket: his-backups-a&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;pgBackRest Repo 1 (AES-256)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="210" width="360" x="1330" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-38" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;fillColor=#ffcc99;strokeColor=light-dark(#008540, #babdc0);strokeWidth=3;" target="WpDpMOpmY7D8G1QUEMfq-34">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="940" />
+              <mxPoint x="20" y="940" />
+              <mxPoint x="20" y="1125" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-40" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=3;strokeColor=#008540;" target="WpDpMOpmY7D8G1QUEMfq-37">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="315" y="1280" />
+              <mxPoint x="1510" y="1280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-41" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#dae8fc;strokeColor=light-dark(#ff0000, #ededed);align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;/span&gt;Vùng 4: Quản trị - net-a-mgnt (172.16.40.0/24, internal = true, Bastion, OpenBao, PKI, giám sát, CI/CD)&amp;nbsp;&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="780" width="1650" x="60" y="1320" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-46" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=light-dark(#ff0000, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-43">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-42" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Bastion OpenSSH CA (his-bastion-a)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.31:22&lt;br&gt;Chặn SSH key tĩnh, chỉ cho SSH Cert JIT&lt;/font&gt;&lt;div&gt;Record session (script) + Lynis CIS = 65&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="80" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-43" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;OpenBao Raft HA x3 (his-bao-a1/a2/a3)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.21/.22/.23 :8200&lt;br&gt;Rolling pass DB động không restart app&lt;br&gt;&lt;/font&gt;&lt;div&gt;Ký SSH CA JIT (TTL 30p) + Audit logs&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="650" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-44" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;step-ca ACME PKI (his-step-ca)&lt;/b&gt;&lt;/font&gt;&lt;div&gt;&lt;font&gt;&lt;b&gt;&lt;br&gt;&lt;/b&gt;172.16.40.10:9000&lt;br&gt;Root CA + Intermediate CA (90 ngày)&lt;br&gt;&lt;/font&gt;&lt;div&gt;Cấp TLS cho PG verify-full &amp;amp; gateway&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="470" x="1220" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-45" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=light-dark(#ff0000, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-42">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="805" y="420" />
+              <mxPoint x="-40" y="420" />
+              <mxPoint x="-40" y="1455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-47" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontColor=light-dark(#ff0000, #ededed);fontStyle=1" value="&lt;font style=&quot;font-size: 19px;&quot;&gt;SSH CA&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="80" x="550" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-48" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#FFFFFF;strokeColor=#6c8ebf;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Hệ thống giám sát 4 lớp, log tập trung &amp;amp; Leo thang On-call&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="470" width="870" x="80" y="1600" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-53" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=light-dark(#ff0000, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-51">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-49" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Prometheus + Alertmanager&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.60:9090 + 172.16.40.61:9093&lt;br&gt;9+1 rules (promtool) + Sloth SLO&lt;br&gt;&lt;/font&gt;&lt;div&gt;Nhóm cảnh báo, chống bão Inhibit&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="390" x="100" y="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-50" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Loki + Promtail + Exporters&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.67:3100 + 172.16.40.68:9080 + 172.16.40.63:9100/.64:9187/.65:9199&lt;br&gt;&lt;/font&gt;&lt;div&gt;Node/PG/HIS + Audit logs VPN, Bastion, OpenBao&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="390" x="540" y="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-51" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;GoAlert On-Call (S1 15 phút)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.71:8081 (Postgres .40.70)&lt;br&gt;Báo người trực, 15p không ACK lên CIO&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="390" x="100" y="1880" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-52" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Grafana (1 màn hình CIO)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.72:3000&lt;br&gt;Dashboard his-executive (SLO + 4 lớp)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="390" x="540" y="1880" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-54" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#FFFFFF;strokeColor=#6c8ebf;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;CI/CD 4 môi trường (HIS App)&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="470" width="720" x="970" y="1600" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-57" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;strokeWidth=3;strokeColor=#6666FF;" target="WpDpMOpmY7D8G1QUEMfq-56">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-55" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;GitLab CE 17.8 (his-gitlab-a)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.80:8088 (Repo his-platform)&lt;br&gt;&lt;/font&gt;&lt;div&gt;CIO RBAC (khóa main, tag phát hành v*, cio/*), Cron QC 12h &amp;amp; 17h&lt;/div&gt;&lt;div&gt;MR Gate, nhánh khẩn cấp tự mở MR back-merge&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="680" x="990" y="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-58" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=light-dark(#4400ff, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-28">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1880" y="1955" />
+              <mxPoint x="1880" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-56" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;GitLab Runner (his-gitlab-runner-a)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.40.81 (his-tools:local)&lt;br&gt;&lt;/font&gt;&lt;div&gt;gitleaks + trivy (0 CVE) + deploy_env.sh (Rolling/Rollback)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="680" x="990" y="1880" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-59" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=19;fontColor=light-dark(#1100ff, #ededed);" value="Rolling Deploy / Auto-Rollback" vertex="1">
+          <mxGeometry height="30" width="180" x="1710" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-63" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=19;fontColor=light-dark(#1100ff, #ededed);" value="Rolling Deploy / Auto-Rollback" vertex="1">
+          <mxGeometry height="30" width="180" x="1710" y="1970" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-64" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffd6, #212100);strokeColor=light-dark(#c2c200, #323200);strokeWidth=5;fontSize=19;" value="&lt;font&gt;&lt;b&gt;WAN Router&lt;/b&gt;&lt;/font&gt;&lt;div&gt;&lt;font&gt;&lt;b&gt;(his-wan-router)&lt;br&gt;&lt;/b&gt;&lt;br&gt;A Data: 172.16.30.254&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font&gt;B Data: 172.16.130.254&lt;br&gt;A Mgmt: 172.16.40.254&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font&gt;B Mgmt: 172.16.140.254&lt;br&gt;&lt;/font&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;DNAT Port 5432 &amp;amp; 3001&lt;/div&gt;&lt;div&gt;wan-cut / wan-restore&lt;/div&gt;" vertex="1">
+          <mxGeometry height="470" width="350" x="1920" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-65" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=#FF0000;dashed=1;" target="WpDpMOpmY7D8G1QUEMfq-64">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="1782" />
+              <mxPoint x="520" y="2180" />
+              <mxPoint x="2095" y="2180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-68" parent="1" style="rounded=0.8;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="2090" width="1280" x="2520" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-69" parent="1" style="text;strokeColor=default;fillColor=none;html=1;fontSize=23;fontStyle=1;verticalAlign=middle;align=center;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;SITE B - Dự phòng (Dải mạng 172.16.110.0/24 - 172.16.140.0/24&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="1280" x="2520" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-70" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=light-dark(#E8D0D0,#512D2B);strokeColor=#b85450;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 1: DMZ B - net-b-dmz (172.16.110.0/24)&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="290" width="1240" x="2540" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-71" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Gateway WAF HA Site B x2 (his-gw-b1/b2)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Nginx + ModSecurity OWASP CRS + Keepalived (Sẵn sàng khi Failover DR)&lt;br&gt;&amp;nbsp;VIP 172.16.110.100:443 &lt;br&gt;(403 SQLi/XSS, 429 Login)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="210" width="630" x="2560" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-72" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 2: Ứng dụng B - net-b-app (172.16.120.0/24, internal = true)&amp;nbsp;&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="450" width="1240" x="2540" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-76" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-73" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=light-dark(#1100ff, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-74">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-73" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;HIS App Standby Site B x2 (his-app-b1/b2)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Tự động đồng bộ version mới mỗi lần CI/CD rolling deploy lên môi trường PROD Site A&lt;br&gt;172.16.120.31:3000 &amp;amp; 172.16.120.32:3000&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="1200" x="2560" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-74" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;HAProxy + Keepalived VIP Site B (his-haproxy-b1/b2)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Chỉ mở port 5432 khi Patroni site B promote Primary (Chống Split-Brain)&lt;br&gt;VIP App 172.16.120.100:5432&lt;/font&gt;&lt;div&gt;&lt;font&gt;VIP Data 172.16.130.100:5432&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="1200" x="2560" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-75" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-71" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeWidth=3;dashed=1;strokeColor=light-dark(#00c203, #ededed);" target="WpDpMOpmY7D8G1QUEMfq-73">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2875" y="430" />
+              <mxPoint x="3220" y="430" />
+              <mxPoint x="3220" y="510" />
+              <mxPoint x="3160" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-77" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#cdeb8b;strokeColor=#36393d;align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;Vùng 3: Dữ liệu B - net-b-data (172.16.130.0/24, internal = true)&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="290" width="1240" x="2540" y="960" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-78" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;Patroni Standby x2 + etcd x3&lt;/b&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;Postgres 172.16.130.21/.22&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;etcd 172.16.130.11/.12/.13&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;Streaming WAL qua WAN&lt;/span&gt;&lt;/font&gt;&lt;div&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;RPO = 0s, RTO = 16s&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="570" x="2560" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-79" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;RustFS S3 WORM COMPLIANCE&lt;/b&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;172.16.130.50:9000&lt;/span&gt;&lt;/font&gt;&lt;br style=&quot;font-family: &amp;quot;Be Vietnam Pro&amp;quot;; font-size: 19px;&quot;&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;pg-worm (35d), audit-worm (365d)&lt;/span&gt;&lt;/font&gt;&lt;br&gt;&lt;div&gt;&lt;font face=&quot;Be Vietnam Pro&quot;&gt;&lt;span style=&quot;font-size: 19px;&quot;&gt;Repo 2 + restic Break-Glass&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="570" x="3190" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-80" parent="1" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 8;fillColor=#dae8fc;strokeColor=light-dark(#ff0000, #ededed);align=left;verticalAlign=top;" value="&lt;h3&gt;&lt;font face=&quot;Be Vietnam Pro&quot; data-font-src=&quot;https://fonts.googleapis.com/css?family=Be+Vietnam+Pro&quot; style=&quot;font-size: 19px;&quot;&gt;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;&lt;/span&gt;Vùng 4: Quản trị B - net-b-mgnt (172.16.140.0/24, internal = true, giám sát ngược độc lập)&amp;nbsp;&lt;/font&gt;&lt;/h3&gt;" vertex="1">
+          <mxGeometry height="780" width="1240" x="2540" y="1320" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-81" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=light-dark(#ffffff, #1d293b);strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;Watchdog Site B - Dead Man&#39;s Switch (his-watchdog-b)&lt;/b&gt;&lt;br&gt;&lt;br&gt;172.16.140.50:3001 (Nhận heartbeat qua WAN DNAT 172.16.40.254:3001)&lt;br&gt;Alertmanager Site A gửi heartbeat mỗi 30s - nếu im lặng (không nhận được) - 120s gửi cảnh báo mất giám sát site A&lt;/font&gt;" vertex="1">
+          <mxGeometry height="680" width="1200" x="2560" y="1400" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-82" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Be Vietnam Pro;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DBe%2BVietnam%2BPro;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;fontSize=19;" value="&lt;font&gt;&lt;b&gt;CoreDNS (his-coredns)&lt;/b&gt;&lt;br&gt;&lt;br&gt;TTL 10s, chuyển Site A - B&lt;br&gt;&amp;nbsp;172.16.110.53:53&lt;br&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="210" width="550" x="3210" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-83" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeWidth=3;strokeColor=#FF0000;dashed=1;" target="WpDpMOpmY7D8G1QUEMfq-81">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2182" y="1740" />
+            </Array>
+            <mxPoint x="2280" y="2313" as="sourcePoint" />
+            <mxPoint x="3885" y="1870" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-84" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;strokeColor=#00FF00;strokeWidth=3;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="WpDpMOpmY7D8G1QUEMfq-77">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="2410" y="1100" as="sourcePoint" />
+            <mxPoint x="2620" y="1100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-86" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=3;strokeColor=#008540;" target="WpDpMOpmY7D8G1QUEMfq-79">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2480" y="1222" />
+              <mxPoint x="2480" y="1280" />
+              <mxPoint x="3475" y="1280" />
+            </Array>
+            <mxPoint x="2380" y="1270" as="sourcePoint" />
+            <mxPoint x="3575" y="1270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-87" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-72" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=60;entryPerimeter=0;strokeWidth=3;strokeColor=#00CC00;" target="WpDpMOpmY7D8G1QUEMfq-78">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3160" y="930" />
+              <mxPoint x="2480" y="930" />
+              <mxPoint x="2480" y="1080" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WpDpMOpmY7D8G1QUEMfq-67" edge="1" parent="1" source="WpDpMOpmY7D8G1QUEMfq-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.145;exitY=1;exitDx=0;exitDy=-4.35;strokeColor=#00CC00;strokeWidth=3;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="WpDpMOpmY7D8G1QUEMfq-64">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="148" y="1300" />
+              <mxPoint x="1810" y="1300" />
+              <mxPoint x="1810" y="1105" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Luong CI-CD 4 Moi truong" id="vpN2N8H0WYKTeJSXLjfK">
+    <mxGraphModel dx="1500" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="c0" />
+        <mxCell id="c1" parent="c0" />
+        <mxCell id="c_title" value="QUY TRÌNH CI/CD 4 MÔI TRƯỜNG &amp; PHÂN QUYỀN CIO RBAC (GitLab CE + Runner)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a8a;strokeColor=#1e3a8a;fontColor=#ffffff;fontStyle=1;fontSize=15;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="24" width="1460" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="c_dev" value="&lt;b&gt;dev1 / lead1 / qc1&lt;/b&gt;&lt;br&gt;Quyền Developer (30)&lt;br&gt;Tạo nhánh feat/* -&amp;gt; MR tới develop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="40" y="130" width="230" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c_gate" value="&lt;b&gt;MR Quality Gate (Runner)&lt;/b&gt;&lt;br&gt;1. gitleaks (Chặn lộ bí mật)&lt;br&gt;2. node --test (Unit test)&lt;br&gt;3. trivy (Chặn HIGH/CRITICAL CVE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="330" y="122" width="250" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c_develop" value="&lt;b&gt;Nhánh develop (Protected)&lt;/b&gt;&lt;br&gt;Cấm push thẳng (push=0)&lt;br&gt;Auto deploy -&amp;gt; &lt;b&gt;DEV (.51.0/24)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="640" y="130" width="230" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c_qc" value="&lt;b&gt;Lịch QC Tự động (12h &amp;amp; 17h)&lt;/b&gt;&lt;br&gt;Deploy &lt;b&gt;QC (.52.0/24)&lt;/b&gt; + Smoke HTTPS&lt;br&gt;PASS: Gắn nhãn &lt;b&gt;on-QC&lt;/b&gt;&lt;br&gt;FAIL: Mở Issue giao &lt;b&gt;dev1&lt;/b&gt; (qc-failed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="640" y="280" width="230" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c_main" value="&lt;b&gt;Nhánh main (Protected)&lt;/b&gt;&lt;br&gt;CHỈ &lt;b&gt;cio&lt;/b&gt; (40) được duyệt/merge&lt;br&gt;Auto deploy -&amp;gt; &lt;b&gt;STAG (.53.0/24)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d97706;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="940" y="130" width="230" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tag" value="&lt;b&gt;Protected Tag vX.Y.Z&lt;/b&gt;&lt;br&gt;CHỈ &lt;b&gt;cio&lt;/b&gt; được tạo tag &amp;amp; bấm Manual&lt;br&gt;Chốt chặn GITLAB_USER_LOGIN == cio" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f3ff;strokeColor=#7c3aed;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="1240" y="130" width="260" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c_prod" value="&lt;b&gt;Triển khai PROD (deploy_env.sh)&lt;/b&gt;&lt;br&gt;1. Migration SQL (Lỗi tự DOWN về mốc cũ - #7)&lt;br&gt;2. Rolling Update từng replica (0 lỗi - #6)&lt;br&gt;3. Đồng bộ his-app-b1..2 Site B + Smoke HTTPS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#059669;strokeWidth=2.5;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="1220" y="280" width="290" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c_cio_branch" value="&lt;b&gt;Nhánh khẩn cấp cio/*&lt;/b&gt;&lt;br&gt;CHỈ &lt;b&gt;cio&lt;/b&gt; được tạo từ main khi sự cố khẩn (S7)&lt;br&gt;Chạy gate + cho phép &lt;b&gt;cio&lt;/b&gt; bấm deploy PROD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="940" y="450" width="260" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="c_backmerge" value="&lt;b&gt;Tự động Back-Merge MR&lt;/b&gt;&lt;br&gt;Tự mở MR từ cio/* -&amp;gt; develop&lt;br&gt;Gắn nhãn &lt;b&gt;emergency-back-merge&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=12;" vertex="1" parent="c1">
+          <mxGeometry x="640" y="450" width="230" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1" value="MR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0284c7;" edge="1" parent="c1" source="c_dev" target="c_gate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce2" value="Đạt Gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#059669;" edge="1" parent="c1" source="c_gate" target="c_develop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce3" value="Cron 12h / 17h" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#16a34a;" edge="1" parent="c1" source="c_develop" target="c_qc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce4" value="cio duyệt Merge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#d97706;" edge="1" parent="c1" source="c_develop" target="c_main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce5" value="cio gắn Tag" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#7c3aed;" edge="1" parent="c1" source="c_main" target="c_tag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce6" value="cio bấm Manual" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.5;strokeColor=#059669;" edge="1" parent="c1" source="c_tag" target="c_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce7" value="Khẩn cấp S7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeWidth=2;strokeColor=#dc2626;" edge="1" parent="c1" source="c_main" target="c_cio_branch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce8" value="Vá PROD khẩn" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeWidth=2;strokeColor=#dc2626;" edge="1" parent="c1" source="c_cio_branch" target="c_prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce9" value="Tự mở MR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#ea580c;" edge="1" parent="c1" source="c_cio_branch" target="c_backmerge">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce10" value="Đồng bộ code" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#ea580c;" edge="1" parent="c1" source="c_backmerge" target="c_develop">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="595" y="496" />
+              <mxPoint x="595" y="173" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
