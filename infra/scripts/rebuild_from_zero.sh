@@ -122,6 +122,7 @@ CFG
     [[ "${READY}" == "true" ]] || { cat /tmp/pg.log >&2; exit 1; }
     gosu postgres /usr/lib/postgresql/16/bin/pg_ctl -D /pgdata -m fast -w stop
     rm -f /pgdata/recovery.signal /pgdata/standby.signal /pgdata/postgresql.auto.conf
+    for f in /pgdata/pg_wal/archive_status/*.partial.ready; do [ -e "$f" ] && mv "$f" "${f%.ready}.done"; done
   '
 
 for i in 2 3; do
@@ -152,7 +153,7 @@ try:
 except ClientError:
     s3.create_bucket(Bucket="his-backups-a")
 PYEOF
-docker exec -u postgres his-pg-a1 pgbackrest --stanza=his-prod --repo=1 stanza-create >/dev/null 2>&1 || true
+docker exec -u postgres his-pg-a1 pgbackrest --stanza=his-prod stanza-create >/dev/null 2>&1 || true
 
 echo "[rebuild] 6. Khôi phục OpenBao snapshot và unseal cụm 3 nút..."
 for _ in $(seq 1 20); do
