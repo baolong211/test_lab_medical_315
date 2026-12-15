@@ -83,7 +83,7 @@ docker run --rm --network net-b-data \
   -e "BACKUP_CIPHER_PASS=${PGBACKREST_CIPHER_PASS}" \
   --entrypoint bash his-patroni-pg16:local -c 'set -euo pipefail
     rm -rf /pgdata/* /pgdata/.[!.]* /pgdata/..?* /etc/pgbackrest 2>/dev/null || true
-    mkdir -p /etc/pgbackrest
+    mkdir -p /etc/pgbackrest /var/log/pgbackrest
     cat > /etc/pgbackrest/pgbackrest.conf <<CFG
 [global]
 process-max=2
@@ -104,10 +104,24 @@ pg1-path=/pgdata
 pg1-port=5432
 pg1-user=postgres
 CFG
-    pgbackrest --stanza=his-prod --type=immediate --target-action=promote restore
-    sed -i "s/--stanza=his-prod archive-get/--stanza=his-prod --repo=2 archive-get/" /pgdata/postgresql.auto.conf 2>/dev/null || true
-    chown -R postgres:postgres /pgdata
+    chown -R postgres:postgres /pgdata /etc/pgbackrest /var/log/pgbackrest
     chmod 0700 /pgdata
+    gosu postgres pgbackrest --stanza=his-prod --type=immediate --target-action=promote restore
+    # Hoàn tất archive recovery & promote thành Primary sạch trước khi giao /pgdata cho Patroni
+    gosu postgres /usr/lib/postgresql/16/bin/pg_ctl -D /pgdata \
+      -o "-c ssl=off -c shared_preload_libraries='\'''\'' -c archive_mode=off -c listen_addresses=127.0.0.1 -c hba_file=/pgdata/pg_hba.conf -c ident_file=/pgdata/pg_ident.conf" \
+      -l /tmp/pg.log start || { cat /tmp/pg.log >&2; exit 1; }
+    READY=false
+    for _ in $(seq 1 30); do
+      if gosu postgres psql -d postgres -tAc "SELECT NOT pg_is_in_recovery();" 2>/dev/null | grep -qx t; then
+        READY=true
+        break
+      fi
+      sleep 1
+    done
+    [[ "${READY}" == "true" ]] || { cat /tmp/pg.log >&2; exit 1; }
+    gosu postgres /usr/lib/postgresql/16/bin/pg_ctl -D /pgdata -m fast -w stop
+    rm -f /pgdata/recovery.signal /pgdata/standby.signal /pgdata/postgresql.auto.conf
   '
 
 for i in 2 3; do
